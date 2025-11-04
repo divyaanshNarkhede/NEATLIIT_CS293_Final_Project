@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "id": "qset_gemini_1"
+  },
+  "events": [
+    {
+      "type": "shortest_path",
+      "id": 1,
+      "source": 0,
+      "target": 2,
+      "mode": "distance",
+      "constraints": {}
+    },
+    {
+      "type": "shortest_path",
+      "id": 2,
+      "source": 0,
+      "target": 2,
+      "mode": "time",
+      "constraints": {}
+    },
+    {
+      "type": "shortest_path",
+      "id": 3,
+      "source": 0,
+      "target": 2,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [],
+        "forbidden_road_types": ["primary"]
+      }
+    },
+    {
+      "type": "remove_edge",
+      "edge_id": 102
+    },
+    {
+      "type": "shortest_path",
+      "id": 4,
+      "source": 0,
+      "target": 2,
+      "mode": "distance",
+      "constraints": {}
+    },
+    {
+      "type": "knn",
+      "id": 5,
+      "poi": "Restaurant",
+      "query_point": { "lat": 19.00, "lon": 72.005},
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "knn",
+      "id": 6,
+      "poi": "Restaurant",
+      "query_point": { "lat": 19.01, "lon": 72.00},
+      "k": 1,
+      "metric": "shortest_path"
+    }
+  ]
+}
