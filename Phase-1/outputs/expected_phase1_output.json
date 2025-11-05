@@ -16,7 +16,7 @@
         131
       ],
       "minimum_distance": 10381.04,
-      "processing_time_ms": 1.681
+      "processing_time_ms": 1.369
     },
     {
       "id": 1,
@@ -29,7 +29,7 @@
         143
       ],
       "minimum_distance": 7951.41,
-      "processing_time_ms": 1.336
+      "processing_time_ms": 1.06
     },
     {
       "id": 2,
@@ -45,7 +45,7 @@
         120
       ],
       "minimum_distance": 10489.47,
-      "processing_time_ms": 1.419
+      "processing_time_ms": 1.104
     },
     {
       "id": 3,
@@ -60,23 +60,21 @@
         91
       ],
       "minimum_distance": 3967.43,
-      "processing_time_ms": 1.796
+      "processing_time_ms": 1.481
     },
     {
       "id": 4,
       "possible": true,
       "path": [
         163,
-        105,
-        190,
-        26,
-        139,
-        168,
-        137,
+        153,
+        120,
+        175,
+        29,
         136
       ],
-      "minimum_time": 668.11,
-      "processing_time_ms": 1.212
+      "minimum_time": 799.119,
+      "processing_time_ms": 1.494
     },
     {
       "id": 5,
@@ -91,7 +89,7 @@
         191
       ],
       "minimum_distance": 8468.12,
-      "processing_time_ms": 1.309
+      "processing_time_ms": 1.068
     },
     {
       "id": 6,
@@ -100,12 +98,12 @@
         150,
         108,
         30,
-        0,
-        53,
+        121,
+        45,
         146
       ],
-      "minimum_time": 387.32,
-      "processing_time_ms": 1.165
+      "minimum_time": 332.882,
+      "processing_time_ms": 1.348
     },
     {
       "id": 7,
@@ -118,8 +116,8 @@
         148,
         123
       ],
-      "minimum_time": 356.07,
-      "processing_time_ms": 1.136
+      "minimum_time": 351.564,
+      "processing_time_ms": 1.343
     },
     {
       "id": 8,
@@ -130,19 +128,19 @@
         171
       ],
       "minimum_distance": 2716.61,
-      "processing_time_ms": 1.086
+      "processing_time_ms": 0.957
     },
     {
       "id": 9,
       "possible": true,
       "path": [
         134,
-        21,
-        59,
+        111,
+        199,
         137
       ],
-      "minimum_time": 365.55,
-      "processing_time_ms": 1.171
+      "minimum_time": 316.554,
+      "processing_time_ms": 1.35
     },
     {
       "id": 10,
@@ -151,7 +149,7 @@
         118,
         26
       ],
-      "processing_time_ms": 0.067
+      "processing_time_ms": 0.063
     },
     {
       "id": 11,
@@ -165,7 +163,7 @@
         17,
         11
       ],
-      "processing_time_ms": 5.269
+      "processing_time_ms": 3.819
     },
     {
       "id": 12,
@@ -176,7 +174,7 @@
         105,
         20
       ],
-      "processing_time_ms": 5.806
+      "processing_time_ms": 4.406
     },
     {
       "id": 13,
@@ -189,7 +187,7 @@
         125,
         144
       ],
-      "processing_time_ms": 4.786
+      "processing_time_ms": 3.732
     },
     {
       "id": 14,
@@ -203,27 +201,27 @@
         142,
         21
       ],
-      "processing_time_ms": 0.045
+      "processing_time_ms": 0.037
     },
     {
       "done": true,
-      "processing_time_ms": 0.115
+      "processing_time_ms": 0.093
     },
     {
       "done": true,
-      "processing_time_ms": 0.108
+      "processing_time_ms": 0.082
     },
     {
       "done": true,
-      "processing_time_ms": 0.105
+      "processing_time_ms": 0.087
     },
     {
       "done": true,
-      "processing_time_ms": 0.103
+      "processing_time_ms": 0.081
     },
     {
       "done": true,
-      "processing_time_ms": 0.099
+      "processing_time_ms": 0.08
     }
   ]
 }

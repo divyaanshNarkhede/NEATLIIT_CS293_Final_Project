@@ -55,19 +55,38 @@ for edge in graph_data["edges"]:
         )
 
 # ---------------------------
-# Helper: compute travel time (average of speed profile)
+# Helper: dynamic travel time
 # ---------------------------
-def travel_time(edge_data):
+def travel_time(edge_data, start_time_s=0.0):
     if not edge_data.get("speed_profile"):
         return edge_data.get("average_time", 0.0)
+
     speeds = edge_data["speed_profile"]
-    avg_speed = sum(speeds) / len(speeds)
-    if avg_speed <= 1e-6:
-        return edge_data["average_time"]
-    return edge_data["length"] / avg_speed
+    slot_duration = 900.0  # 15 min
+    dist_left = edge_data["length"]
+    curr_time = start_time_s
+    total_time = 0.0
+
+    while dist_left > 1e-6:
+        slot = int((curr_time % (96 * slot_duration)) / slot_duration)
+        curr_speed = max(speeds[slot], 1e-6)
+        # time remaining in this slot
+        time_in_slot = slot_duration - (curr_time % slot_duration)
+        dist_can_travel = curr_speed * time_in_slot
+
+        if dist_left <= dist_can_travel:
+            total_time += dist_left / curr_speed
+            break
+        else:
+            dist_left -= dist_can_travel
+            curr_time += time_in_slot
+            total_time += time_in_slot
+
+    return total_time
+
 
 # ---------------------------
-# Shortest Path Query
+# Shortest Path Query (time-correct)
 # ---------------------------
 def shortest_path_query(G, q):
     src = q["source"]
@@ -78,28 +97,30 @@ def shortest_path_query(G, q):
     forbidden_nodes = set(constraints.get("forbidden_nodes", []))
     forbidden_roads = set(constraints.get("forbidden_road_types", []))
 
-    # Build filtered graph
     H = nx.DiGraph()
     for u, v, data in G.edges(data=True):
         if u in forbidden_nodes or v in forbidden_nodes:
             continue
         if data.get("road_type") in forbidden_roads:
             continue
-        H.add_edge(u, v, **data)
 
-    weight = "length" if mode == "distance" else "average_time"
+        weight = travel_time(data, 0.0) if mode == "time" else data.get("length", 1.0)
+        H.add_edge(u, v, **data, weight=weight)
 
     try:
-        path = nx.shortest_path(H, src, dst, weight=weight)
-        total = sum(H[path[i]][path[i + 1]][weight] for i in range(len(path) - 1))
+        path = nx.shortest_path(H, src, dst, weight="weight")
+        total_weight = sum(H[path[i]][path[i + 1]]["weight"] for i in range(len(path) - 1))
         result = {
             "id": q["id"],
             "possible": True,
             "path": path,
-            f"minimum_{mode}": round(total, 3)
+            f"minimum_{mode}": round(total_weight, 3)
         }
     except nx.NetworkXNoPath:
         result = {"id": q["id"], "possible": False}
+    except nx.NodeNotFound:
+        result = {"id": q["id"], "possible": False, "error": "Invalid node(s)"}
+
     return result
 
 # ---------------------------
