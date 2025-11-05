@@ -9,6 +9,8 @@
 #include<limits>
 #include<algorithm>
 #include<cmath>
+#include<random>
+#include<chrono>
 #include "json.hpp"
 using json=nlohmann::json;
 
@@ -40,14 +42,25 @@ class Graph{
         int numnodes;
         std::vector<Node> nodes; // where index is the id of the node
         std::unordered_map<int,std::vector<std::pair<int,size_t>>>Edgelook;
+        std::unordered_map<int,std::vector<std::pair<int,size_t>>> revEdgelook;
         //key of the map is the id of the edge and the value is {startnode,index of the edge in adj[startnode]}
         std::unordered_map<int,std::vector<Edge>>adjList;
+        std::unordered_map<int,std::vector<Edge>> revAdjList;
+        std::vector<int> landmarks;
+        std::vector<std::vector<double>> dist_from_landmark;
+        std::vector<std::vector<double>> dist_to_landmark;
         //key is the id of the source node and the value is the vector of the outgoing edges from the starting node
-        double traveltime(const Edge& edge,double starttime);
+        std::vector<double> run_landmark_dijkstra(int start_node, bool reverse = false) const;
+        void select_landmarks(int k = 20);
+        double alt_heuristic(int u, int t) const;
+        double euclidean_dist(int node_id_a, int node_id_b) const;
+
     public:
         Graph(const json& graphdata);
         json kshortestpaths_heuristic(const json& query);
         json approx_shortest_path(const json& query);
+        void preprocess();
+        json handleupdate(const json& event);
 };
 
 class KShortestpaths{
