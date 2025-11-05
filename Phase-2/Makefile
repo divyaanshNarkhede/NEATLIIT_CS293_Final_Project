@@ -22,7 +22,9 @@ check: all
 	@echo "Build completed successfully."
 
 run: all
-	./$(TARGET) ./inputs/graphs.json ./inputs/queries.json
+	mkdir -p outputs
+	./$(TARGET) ./inputs/graph.json ./inputs/queries.json ./outputs/output.json
+	@echo "Wrote responses to outputs/output.json"
 
 rebuild: clean all
 

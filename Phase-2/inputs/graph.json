@@ -1,0 +1,44 @@
+{
+  "meta": {
+    "nodes": 6,
+    "description": "Test graph for Phase-2 (KSP Exact vs Heuristic)"
+  },
+  "nodes": [
+    {"id": 0, "lat": 40.0, "lon": -74.0},
+    {"id": 1, "lat": 40.1, "lon": -74.0},
+    {"id": 2, "lat": 40.1, "lon": -73.9},
+    {"id": 3, "lat": 39.9, "lon": -74.0},
+    {"id": 4, "lat": 39.9, "lon": -74.1},
+    {"id": 5, "lat": 40.2, "lon": -74.0}
+  ],
+  "edges": [
+    {
+      "id": 1, "u": 0, "v": 1, "length": 100.0, "average_time": 10.0,
+      "oneway": false, "road_type": "primary"
+    },
+    {
+      "id": 2, "u": 1, "v": 5, "length": 100.0, "average_time": 10.0,
+      "oneway": false, "road_type": "primary"
+    },
+    {
+      "id": 3, "u": 1, "v": 2, "length": 50.0, "average_time": 15.0,
+      "oneway": false, "road_type": "local"
+    },
+    {
+      "id": 4, "u": 2, "v": 5, "length": 51.0, "average_time": 15.0,
+      "oneway": false, "road_type": "local"
+    },
+    {
+      "id": 5, "u": 0, "v": 3, "length": 120.0, "average_time": 20.0,
+      "oneway": false, "road_type": "secondary"
+    },
+    {
+      "id": 6, "u": 3, "v": 4, "length": 10.0, "average_time": 2.0,
+      "oneway": false, "road_type": "secondary"
+    },
+    {
+      "id": 7, "u": 4, "v": 5, "length": 120.0, "average_time": 20.0,
+      "oneway": false, "road_type": "secondary"
+    }
+  ]
+}

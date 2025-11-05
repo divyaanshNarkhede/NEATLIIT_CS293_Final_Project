@@ -1,0 +1,82 @@
+{
+  "meta": {
+    "id": "phase2_test_set_1"
+  },
+  "responses": [
+    {
+      "id": 1,
+      "paths": [
+        {
+          "length": 200.0,
+          "path": [
+            0,
+            1,
+            5
+          ]
+        },
+        {
+          "length": 201.0,
+          "path": [
+            0,
+            1,
+            2,
+            5
+          ]
+        },
+        {
+          "length": 250.0,
+          "path": [
+            0,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "possible": true
+    },
+    {
+      "id": 2,
+      "paths": [
+        {
+          "length": 200.0,
+          "path": [
+            0,
+            1,
+            5
+          ]
+        },
+        {
+          "length": 250.0,
+          "path": [
+            0,
+            3,
+            4,
+            5
+          ]
+        }
+      ],
+      "possible": true
+    },
+    {
+      "distances": [
+        {
+          "approx_shortest_distance": 200.0,
+          "source": 0,
+          "target": 5
+        },
+        {
+          "approx_shortest_distance": 150.0,
+          "source": 0,
+          "target": 2
+        },
+        {
+          "approx_shortest_distance": 220.0,
+          "source": 3,
+          "target": 1
+        }
+      ],
+      "id": 3
+    }
+  ]
+}

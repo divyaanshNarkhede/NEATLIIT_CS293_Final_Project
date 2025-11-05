@@ -4,17 +4,18 @@
 #include "Graph.hpp"
 
 static void usage(const char* progName) {
-    std::cerr << "Usage: " << progName << " <graph.json> <queries.json>" << std::endl;
+    std::cerr << "Usage: " << progName << " <graph.json> <queries.json> <output.json>" << std::endl;
 }
 
 int main(int argc, char* argv[]) {
-    if (argc < 3) {
+    if (argc < 4) {
         usage(argv[0]);
         return 1;
     }
 
     const std::string graphPath = argv[1];
     const std::string queryPath = argv[2];
+    const std::string outputPath = argv[3];
 
     json graphJson;
     json queryJson;
@@ -68,16 +69,17 @@ int main(int argc, char* argv[]) {
         }
 
         const std::string type = event["type"];
-        if (type == "k_shortest_paths" || type == "kshortestpaths" || type == "kshortestpaths_heuristic") {
+        if (type == "k_shortest_paths" || type == "kshortestpaths" || type == "k_shortestpaths_heuristic" || type == "k_shortest_paths_heuristic") {
             output["responses"].push_back(graph.kshortestpaths_heuristic(event));
         } else if (type == "approx_shortest_path") {
             output["responses"].push_back(graph.approx_shortest_path(event));
         } else if (type == "remove_edge" || type == "modify_edge") {
-            json result = graph.handleupdate(event);
-            result["type"] = type;
-            if (event.contains("edge_id")) {
-                result["edge_id"] = event["edge_id"];
+            json result;
+            if (event.contains("id")) {
+                result["id"] = event["id"];
             }
+            result["type"] = type;
+            result["error"] = "Dynamic edge updates are not supported in this Phase-2 runner.";
             output["responses"].push_back(result);
         } else {
             json error;
@@ -88,6 +90,18 @@ int main(int argc, char* argv[]) {
             error["error"] = "Unsupported query type for Phase-2";
             output["responses"].push_back(error);
         }
+    }
+
+    try {
+        std::ofstream outFile(outputPath);
+        if (!outFile) {
+            std::cerr << "Unable to open output file: " << outputPath << std::endl;
+            return 1;
+        }
+        outFile << output.dump(2) << std::endl;
+    } catch (const std::exception& ex) {
+        std::cerr << "Failed to write output file: " << ex.what() << std::endl;
+        return 1;
     }
 
     std::cout << output.dump(2) << std::endl;

@@ -65,11 +65,27 @@ Graph::Graph(const json& graphdata){
 
 double Graph::euclidean_dist(int node_id_a, int node_id_b) const{
     if (node_id_a < 0 || node_id_a >= numnodes || node_id_b < 0 || node_id_b >= numnodes) {
-        return std::numeric_limits<double>::infinity();
-    }
-    const Node& a = nodes[node_id_a];
-    const Node& b = nodes[node_id_b];
-    return std::hypot(a.latitude - b.latitude, a.longitude - b.longitude);
+            return std::numeric_limits<double>::infinity();
+        }
+
+        const Node& a = nodes[node_id_a];
+        const Node& b = nodes[node_id_b];
+
+        const double R = 6371000.0;
+        const double DEG_TO_RAD = M_PI / 180.0;
+
+        double lat_a_rad = a.latitude * DEG_TO_RAD;
+        double lat_b_rad = b.latitude * DEG_TO_RAD;
+        double lon_a_rad = a.longitude * DEG_TO_RAD;
+        double lon_b_rad = b.longitude * DEG_TO_RAD;
+
+        double delta_lon = lon_b_rad - lon_a_rad;
+        double delta_lat = lat_b_rad - lat_a_rad;
+
+        double x = delta_lon * std::cos((lat_a_rad + lat_b_rad) / 2.0);
+        double y = delta_lat;
+
+        return std::hypot(x, y) * R;
 }
 
 void Graph::select_landmarks(int k) {
@@ -185,8 +201,10 @@ json Graph::kshortestpaths_heuristic(const json& query){
     int destination=query["target"];
     int k=query["k"];
 
-    double overlap_threshold = query["overlap_threshold"];
-    (void)overlap_threshold;
+    double overlap_threshold = 0.0;
+    if (query.contains("overlap_threshold") && query["overlap_threshold"].is_number()) {
+        overlap_threshold = query["overlap_threshold"].get<double>();
+    }
 
     json output;
     output["id"]=query["id"];
@@ -356,8 +374,9 @@ json Graph::approx_shortest_path(const json& query) {
 
     const auto& queries = query["queries"];
     const double time_budget_ms = query["time_budget_ms"];
+    const double error_pct = query["acceptable_error_pct"];
 
-    const double W = 1.1;
+    const double W = 1.0 + (error_pct / 100.0);
 
     auto start_time = std::chrono::high_resolution_clock::now();
     std::vector<double>gscore(numnodes, std::numeric_limits<double>::infinity());
