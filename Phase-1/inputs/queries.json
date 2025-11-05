@@ -1,62 +1,169 @@
 {
   "meta": {
-    "id": "qset_gemini_1"
+    "description": "Large Phase 1 Query Set"
   },
   "events": [
     {
+      "id": 0,
       "type": "shortest_path",
+      "source": 61,
+      "target": 131,
+      "mode": "distance"
+    },
+    {
       "id": 1,
-      "source": 0,
-      "target": 2,
-      "mode": "distance",
-      "constraints": {}
+      "type": "shortest_path",
+      "source": 161,
+      "target": 143,
+      "mode": "distance"
     },
     {
-      "type": "shortest_path",
       "id": 2,
-      "source": 0,
-      "target": 2,
-      "mode": "time",
-      "constraints": {}
+      "type": "shortest_path",
+      "source": 66,
+      "target": 120,
+      "mode": "distance"
     },
     {
-      "type": "shortest_path",
       "id": 3,
-      "source": 0,
-      "target": 2,
-      "mode": "distance",
-      "constraints": {
-        "forbidden_nodes": [],
-        "forbidden_road_types": ["primary"]
+      "type": "shortest_path",
+      "source": 40,
+      "target": 91,
+      "mode": "distance"
+    },
+    {
+      "id": 4,
+      "type": "shortest_path",
+      "source": 163,
+      "target": 136,
+      "mode": "time"
+    },
+    {
+      "id": 5,
+      "type": "shortest_path",
+      "source": 79,
+      "target": 191,
+      "mode": "distance"
+    },
+    {
+      "id": 6,
+      "type": "shortest_path",
+      "source": 150,
+      "target": 146,
+      "mode": "time"
+    },
+    {
+      "id": 7,
+      "type": "shortest_path",
+      "source": 140,
+      "target": 123,
+      "mode": "time"
+    },
+    {
+      "id": 8,
+      "type": "shortest_path",
+      "source": 97,
+      "target": 171,
+      "mode": "distance"
+    },
+    {
+      "id": 9,
+      "type": "shortest_path",
+      "source": 134,
+      "target": 137,
+      "mode": "time"
+    },
+    {
+      "id": 10,
+      "type": "knn",
+      "poi": "school",
+      "k": 3,
+      "metric": "euclidean",
+      "query_point": {
+        "lat": 21.112623,
+        "lon": 89.13237
       }
     },
     {
+      "id": 11,
+      "type": "knn",
+      "poi": "school",
+      "k": 8,
+      "metric": "shortest_path",
+      "query_point": {
+        "lat": -2.267566,
+        "lon": -160.812332
+      }
+    },
+    {
+      "id": 12,
+      "type": "knn",
+      "poi": "hospital",
+      "k": 5,
+      "metric": "shortest_path",
+      "query_point": {
+        "lat": -11.620858,
+        "lon": -101.580475
+      }
+    },
+    {
+      "id": 13,
+      "type": "knn",
+      "poi": "restaurant",
+      "k": 7,
+      "metric": "shortest_path",
+      "query_point": {
+        "lat": -26.543577,
+        "lon": -169.740929
+      }
+    },
+    {
+      "id": 14,
+      "type": "knn",
+      "poi": "mall",
+      "k": 8,
+      "metric": "euclidean",
+      "query_point": {
+        "lat": 36.077249,
+        "lon": -126.390993
+      }
+    },
+    {
+      "id": 15,
+      "type": "modify_edge",
+      "edge_id": 336,
+      "patch": {
+        "length": 2893.27,
+        "average_time": 668.55
+      }
+    },
+    {
+      "id": 16,
+      "type": "modify_edge",
+      "edge_id": 68,
+      "patch": {
+        "length": 2677.78,
+        "average_time": 522.34
+      }
+    },
+    {
+      "id": 17,
       "type": "remove_edge",
-      "edge_id": 102
+      "edge_id": 413
     },
     {
-      "type": "shortest_path",
-      "id": 4,
-      "source": 0,
-      "target": 2,
-      "mode": "distance",
-      "constraints": {}
+      "id": 18,
+      "type": "remove_edge",
+      "edge_id": 132
     },
     {
-      "type": "knn",
-      "id": 5,
-      "poi": "Restaurant",
-      "query_point": { "lat": 19.00, "lon": 72.005},
-      "k": 2,
-      "metric": "euclidean"
-    },
-    {
-      "type": "knn",
-      "id": 6,
-      "poi": "Restaurant",
-      "query_point": { "lat": 19.01, "lon": 72.00},
-      "k": 1,
-      "metric": "shortest_path"
+      "id": 19,
+      "type": "modify_edge",
+      "edge_id": 181,
+      "patch": {
+        "length": 3886.87,
+        "average_time": 267.65
+      }
     }
   ]
 }

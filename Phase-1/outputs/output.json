@@ -1,0 +1,217 @@
+{
+  "meta": {
+    "description": "Large Phase 1 Query Set"
+  },
+  "responses": [
+    {
+      "id": 0,
+      "minimum_distance": 10381.04,
+      "path": [
+        61,
+        26,
+        139,
+        49,
+        169,
+        14,
+        131
+      ],
+      "possible": true
+    },
+    {
+      "id": 1,
+      "minimum_distance": 7951.41,
+      "path": [
+        161,
+        106,
+        189,
+        153,
+        143
+      ],
+      "possible": true
+    },
+    {
+      "id": 2,
+      "minimum_distance": 10489.470000000001,
+      "path": [
+        66,
+        112,
+        122,
+        75,
+        48,
+        189,
+        153,
+        120
+      ],
+      "possible": true
+    },
+    {
+      "id": 3,
+      "minimum_distance": 3967.4300000000007,
+      "path": [
+        40,
+        178,
+        63,
+        54,
+        75,
+        48,
+        91
+      ],
+      "possible": true
+    },
+    {
+      "id": 4,
+      "minimum_time": 799.1189153652011,
+      "path": [
+        163,
+        153,
+        120,
+        175,
+        29,
+        136
+      ],
+      "possible": true
+    },
+    {
+      "id": 5,
+      "minimum_distance": 8468.12,
+      "path": [
+        79,
+        58,
+        39,
+        62,
+        106,
+        189,
+        191
+      ],
+      "possible": true
+    },
+    {
+      "id": 6,
+      "minimum_time": 332.8817466363803,
+      "path": [
+        150,
+        108,
+        30,
+        121,
+        45,
+        146
+      ],
+      "possible": true
+    },
+    {
+      "id": 7,
+      "minimum_time": 351.5640553309424,
+      "path": [
+        140,
+        109,
+        82,
+        190,
+        148,
+        123
+      ],
+      "possible": true
+    },
+    {
+      "id": 8,
+      "minimum_distance": 2716.6099999999997,
+      "path": [
+        97,
+        56,
+        171
+      ],
+      "possible": true
+    },
+    {
+      "id": 9,
+      "minimum_time": 316.55353353175326,
+      "path": [
+        134,
+        111,
+        199,
+        137
+      ],
+      "possible": true
+    },
+    {
+      "id": 10,
+      "nodes": [
+        116,
+        118,
+        26
+      ]
+    },
+    {
+      "id": 11,
+      "nodes": [
+        26,
+        134,
+        189,
+        50,
+        77,
+        122,
+        17,
+        11
+      ]
+    },
+    {
+      "id": 12,
+      "nodes": [
+        64,
+        6,
+        155,
+        105,
+        20
+      ]
+    },
+    {
+      "id": 13,
+      "nodes": [
+        163,
+        135,
+        101,
+        164,
+        49,
+        125,
+        144
+      ]
+    },
+    {
+      "id": 14,
+      "nodes": [
+        198,
+        10,
+        58,
+        88,
+        162,
+        152,
+        142,
+        21
+      ]
+    },
+    {
+      "done": true,
+      "edge_id": 336,
+      "type": "modify_edge"
+    },
+    {
+      "done": true,
+      "edge_id": 68,
+      "type": "modify_edge"
+    },
+    {
+      "done": true,
+      "edge_id": 413,
+      "type": "remove_edge"
+    },
+    {
+      "done": true,
+      "edge_id": 132,
+      "type": "remove_edge"
+    },
+    {
+      "done": true,
+      "edge_id": 181,
+      "type": "modify_edge"
+    }
+  ]
+}

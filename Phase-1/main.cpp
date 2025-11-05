@@ -4,17 +4,20 @@
 #include "Graph.hpp"
 
 int main(int argc, char* argv[]) {
-    if (argc < 3) {
-        std::cerr << "Usage: " << argv[0] << " <graph.json> <queries.json>" << std::endl;
+    if (argc < 4) {
+        std::cerr << "Usage: " << argv[0]
+                  << " <graph.json> <queries.json> <output.json>" << std::endl;
         return 1;
     }
 
     const std::string graphPath = argv[1];
     const std::string queryPath = argv[2];
+    const std::string outputPath = argv[3];
 
     json graphJson;
     json queryJson;
 
+    // --- Load Graph JSON ---
     try {
         std::ifstream graphFile(graphPath);
         if (!graphFile) {
@@ -29,6 +32,7 @@ int main(int argc, char* argv[]) {
 
     Graph graph(graphJson);
 
+    // --- Load Queries JSON ---
     try {
         std::ifstream queryFile(queryPath);
         if (!queryFile) {
@@ -41,6 +45,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // --- Prepare Output JSON ---
     json output;
     if (queryJson.contains("meta")) {
         output["meta"] = queryJson["meta"];
@@ -52,6 +57,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // --- Process Each Event ---
     for (const auto& event : queryJson["events"]) {
         if (!event.contains("type")) {
             json error;
@@ -61,28 +67,50 @@ int main(int argc, char* argv[]) {
         }
 
         const std::string type = event["type"];
-        if (type == "shortest_path") {
-            output["responses"].push_back(graph.shortestpath(event));
-        } else if (type == "knn") {
-            output["responses"].push_back(graph.knn(event));
-        } else if (type == "remove_edge" || type == "modify_edge") {
-            json result = graph.handleupdate(event);
-            result["type"] = type;
-            if (event.contains("edge_id")) {
-                result["edge_id"] = event["edge_id"];
+        try {
+            if (type == "shortest_path") {
+                output["responses"].push_back(graph.shortestpath(event));
+            } 
+            else if (type == "knn") {
+                output["responses"].push_back(graph.knn(event));
+            } 
+            else if (type == "remove_edge" || type == "modify_edge") {
+                json result = graph.handleupdate(event);
+                result["type"] = type;
+                if (event.contains("edge_id")) {
+                    result["edge_id"] = event["edge_id"];
+                }
+                output["responses"].push_back(result);
             }
-            output["responses"].push_back(result);
-        } else {
+            else {
+                json error;
+                if (event.contains("id")) error["id"] = event["id"];
+                error["type"] = type;
+                error["error"] = "Unsupported query type";
+                output["responses"].push_back(error);
+            }
+        } catch (const std::exception& ex) {
             json error;
-            if (event.contains("id")) {
-                error["id"] = event["id"];
-            }
             error["type"] = type;
-            error["error"] = "Unsupported query type";
+            error["error"] = std::string("Exception: ") + ex.what();
             output["responses"].push_back(error);
         }
     }
 
-    std::cout << output.dump(2) << std::endl;
+    // --- Write to Output File ---
+    try {
+        std::ofstream outFile(outputPath);
+        if (!outFile) {
+            std::cerr << "Unable to open output file for writing: " << outputPath << std::endl;
+            return 1;
+        }
+        outFile << output.dump(2);
+        outFile.close();
+        std::cout << "Output written to: " << outputPath << std::endl;
+    } catch (const std::exception& ex) {
+        std::cerr << "Failed to write output file: " << ex.what() << std::endl;
+        return 1;
+    }
+
     return 0;
 }

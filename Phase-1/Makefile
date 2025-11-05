@@ -1,6 +1,6 @@
 CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -O2
-SRC := Graph.cpp main.cpp
+SRC := Graph.cpp phase2.cpp main.cpp
 OBJ := $(SRC:.cpp=.o)
 TARGET := graph_runner
 
@@ -21,7 +21,7 @@ check: all
 	@echo "Build completed successfully."
 
 run: all
-	./$(TARGET) graph.json queries.json
+	./$(TARGET) ./inputs/graph.json ./inputs/queries.json ./outputs/output.json
 
 rebuild: clean all
 

@@ -1,34 +1,143 @@
 {
   "meta": {
-    "id": "phase2_test_set_1"
+    "id": "phase2_large_test"
   },
   "events": [
     {
-      "type": "k_shortest_paths",
+      "type": "approx_shortest_path",
       "id": 1,
-      "source": 0,
-      "target": 5,
-      "k": 3,
-      "mode": "distance"
+      "queries": [
+        {
+          "source": 89,
+          "target": 165
+        },
+        {
+          "source": 132,
+          "target": 14
+        },
+        {
+          "source": 55,
+          "target": 66
+        },
+        {
+          "source": 105,
+          "target": 173
+        }
+      ],
+      "time_budget_ms": 10,
+      "acceptable_error_pct": 7.5
     },
     {
       "type": "k_shortest_paths_heuristic",
       "id": 2,
-      "source": 0,
-      "target": 5,
-      "k": 2,
+      "source": 169,
+      "target": 159,
+      "k": 4,
       "overlap_threshold": 40
     },
     {
       "type": "approx_shortest_path",
       "id": 3,
       "queries": [
-        {"source": 0, "target": 5},
-        {"source": 0, "target": 2},
-        {"source": 3, "target": 1}
+        {
+          "source": 173,
+          "target": 198
+        },
+        {
+          "source": 4,
+          "target": 47
+        },
+        {
+          "source": 111,
+          "target": 183
+        },
+        {
+          "source": 38,
+          "target": 57
+        },
+        {
+          "source": 5,
+          "target": 23
+        }
       ],
-      "time_budget_ms": 1000,
+      "time_budget_ms": 20,
       "acceptable_error_pct": 5.0
+    },
+    {
+      "type": "k_shortest_paths_heuristic",
+      "id": 4,
+      "source": 152,
+      "target": 166,
+      "k": 5,
+      "overlap_threshold": 70
+    },
+    {
+      "type": "k_shortest_paths",
+      "id": 5,
+      "source": 116,
+      "target": 96,
+      "k": 10,
+      "mode": "distance"
+    },
+    {
+      "type": "k_shortest_paths_heuristic",
+      "id": 6,
+      "source": 143,
+      "target": 112,
+      "k": 7,
+      "overlap_threshold": 50
+    },
+    {
+      "type": "k_shortest_paths",
+      "id": 7,
+      "source": 120,
+      "target": 10,
+      "k": 7,
+      "mode": "distance"
+    },
+    {
+      "type": "k_shortest_paths_heuristic",
+      "id": 8,
+      "source": 41,
+      "target": 36,
+      "k": 6,
+      "overlap_threshold": 40
+    },
+    {
+      "type": "k_shortest_paths_heuristic",
+      "id": 9,
+      "source": 154,
+      "target": 45,
+      "k": 2,
+      "overlap_threshold": 60
+    },
+    {
+      "type": "approx_shortest_path",
+      "id": 10,
+      "queries": [
+        {
+          "source": 110,
+          "target": 133
+        },
+        {
+          "source": 87,
+          "target": 38
+        },
+        {
+          "source": 168,
+          "target": 103
+        },
+        {
+          "source": 117,
+          "target": 134
+        },
+        {
+          "source": 47,
+          "target": 3
+        }
+      ],
+      "time_budget_ms": 20,
+      "acceptable_error_pct": 7.5
     }
   ]
 }

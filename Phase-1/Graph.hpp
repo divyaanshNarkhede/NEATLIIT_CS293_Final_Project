@@ -23,6 +23,9 @@ struct Edge{
     bool isActive=true;
 };
 
+bool containsforbidden(const std::vector<int>& forbiddenindex,int index);
+bool containsforbiddenroad(const std::vector<std::string>& forbiddenroad,const std::string& road);
+
 class Graph{
     private:
         int numnodes;
@@ -37,6 +40,7 @@ class Graph{
         json handleupdate(const json& event);
         json shortestpath(const json& query);
         json knn(const json& query);
+        json kshortestpaths_heuristic(const json& query);
         int nearestnode(double lat,double lon);
         double euclidean(double lata,double lona,double latb,double lonb);
 };

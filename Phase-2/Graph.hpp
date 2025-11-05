@@ -57,10 +57,9 @@ class Graph{
 
     public:
         Graph(const json& graphdata);
-        json kshortestpaths_heuristic(const json& query);
+        json k_shortest_paths_heuristic(const json& query);
         json approx_shortest_path(const json& query);
         void preprocess();
-        json handleupdate(const json& event);
 };
 
 class KShortestpaths{

@@ -3,7 +3,7 @@
 
 struct PathData{
     std::vector<int> nodes;
-    std::vector<int> edge_ids;
+    std::vector<int> edge_id;
     double length;
 };
 
@@ -196,174 +196,183 @@ double Graph::alt_heuristic(int u, int t) const {
     return h;
 }
 
-json Graph::kshortestpaths_heuristic(const json& query){
-    int source=query["source"];
-    int destination=query["target"];
-    int k=query["k"];
+static double edge_overlap_ratio(const std::vector<int>& edges1, const std::vector<int>& edges2) {
+    if (edges1.empty() || edges2.empty()) return 0.0;
+    std::unordered_set<int> s1(edges1.begin(), edges1.end());
+    std::unordered_set<int> s2(edges2.begin(), edges2.end());
+    int common = 0;
+    for (int e : s1) if (s2.count(e)) ++common;
+    double denom = std::min(s1.size(), s2.size());
+    if (denom == 0) return 0.0;
+    return 100.0 * static_cast<double>(common) / static_cast<double>(denom);
+}
 
-    double overlap_threshold = 0.0;
+json Graph::k_shortest_paths_heuristic(const json& query) {
+    int source = query["source"];
+    int destination = query["target"];
+    int k = query["k"];
+    
+    double overlap_threshold = 60.0; 
     if (query.contains("overlap_threshold") && query["overlap_threshold"].is_number()) {
         overlap_threshold = query["overlap_threshold"].get<double>();
     }
 
     json output;
-    output["id"]=query["id"];
-    output["paths"]=json::array();
+    output["id"] = query["id"];
+    output["paths"] = json::array();
 
-    // std::vector<int> forbiddenindex;
-    // std::vector<std::string> forbiddenroads;
-    // if(query.contains("constraints")){
-    //     const json& constraints=query["constraints"];
-    //     if(constraints.contains("forbidden_nodes")){
-    //         for(auto h:constraints["forbidden_nodes"]){
-    //             forbiddenindex.push_back(h);
-    //         }
-    //     }
-    //     if(constraints.contains("forbidden_road_types")){
-    //         for(auto h:constraints["forbidden_road_types"]){
-    //             forbiddenroads.push_back(h);
-    //         }
-    //     }
-    // }
-
-    // if(k<=0 || containsforbidden(forbiddenindex,source) || containsforbidden(forbiddenindex,destination)){
-    //     output["possible"]=false;
-    //     return output;
-    // }
-
-    if(k<=0){
-        output["possible"]=false;
+    if (k <= 0) {
+        output["possible"] = false;
         return output;
     }
 
-    std::unordered_map<int,int> edge_usage_count;
+    const double INF = std::numeric_limits<double>::infinity();
 
-    double best_path_length=-1.0;
-    std::set<int> best_path_edge_ids;
     std::vector<PathData> found_paths;
-    
-    for(int i=0;i<k;i++){
-        std::vector<double> dist(numnodes,1e9);
-        std::vector<int> parent_node(numnodes,-1);
-        std::vector<int> parent_edge_index(numnodes,std::numeric_limits<int>::max());
+    std::unordered_map<int, int> edge_usage_count;
 
-        using DI=std::pair<double,int>;
-        std::priority_queue<DI,std::vector<DI>,std::greater<DI>> pq;
+    int max_iterations = std::min(200, std::max(20, k * 8)); 
 
-        dist[source]=0.0;
-        pq.push({0.0,source});
+    for (int iter = 0; iter < max_iterations; ++iter) {
+        std::vector<double> dist(numnodes, INF);
+        std::vector<int> parent_node(numnodes, -1);
+        std::vector<int> parent_edge_idx(numnodes, -1);
 
-        while(!pq.empty()){
-            auto p=pq.top();
-            pq.pop();
-            double d=p.first;
-            int node=p.second;
+        using DI = std::pair<double, int>;
+        std::priority_queue<DI, std::vector<DI>, std::greater<DI>> pq;
+        dist[source] = 0.0;
+        pq.push({0.0, source});
 
-            if(d>dist[node]){
-                continue;
-            }
-            for(int edge_idx=0;edge_idx<adjList[node].size();edge_idx++){
+        bool apply_penalty = (iter != 0);
 
-                const Edge& e=adjList[node][edge_idx];
+        while (!pq.empty()) {
+            auto pr = pq.top(); pq.pop();
+            double d = pr.first;
+            int u = pr.second;
+            if (d > dist[u]) continue;
+            auto it = adjList.find(u);
+            if (it == adjList.end()) continue;
+            const auto &neighbors = it->second;
 
-                if(!e.isActive){
-                    continue;
+            for (int ei = 0; ei < (int)neighbors.size(); ++ei) {
+                const Edge &e = neighbors[ei];
+                if (!e.isActive) continue;
+
+                double penalty = 1.0;
+                if (apply_penalty) {
+                    int usage = 0;
+                    auto ut = edge_usage_count.find(e.id);
+                    if (ut != edge_usage_count.end()) usage = ut->second;
+                    penalty = 1.0 + 0.2 * static_cast<double>(usage);
                 }
-                // if(containsforbidden(forbiddenindex,e.final)){
-                //     continue;
-                // }
-                // if(containsforbiddenroad(forbiddenroads,e.roadtype)){
-                //     continue;
-                // }
-
-                int usage=0;
-                if(edge_usage_count.count(e.id)) {
-                    usage=edge_usage_count[e.id];
-                }
-                double cost=e.length*(1.0+usage);
-
-                if(dist[node]+cost<dist[e.final]){
-                    dist[e.final]=dist[node]+cost;
-                    parent_node[e.final]=node;
-                    parent_edge_index[e.final]=edge_idx;
-                    pq.push({dist[e.final],e.final});
+                double nd = d + e.length * penalty;
+                if (nd < dist[e.final]) {
+                    dist[e.final] = nd;
+                    parent_node[e.final] = u;
+                    parent_edge_idx[e.final] = ei;
+                    pq.push({nd, e.final});
                 }
             }
         }
 
-        if(parent_node[destination]==-1){
-            break;
+        if (!std::isfinite(dist[destination])) {
+            if (iter == 0) {
+                output["possible"] = false;
+                return output;
+            } else {
+                break;
+            }
         }
 
-        PathData current_path;
-        double current_path_length=0.0;
-        int curr=destination;
-
-        while(curr!=-1){
-            current_path.nodes.push_back(curr);
-            int parent=parent_node[curr];
-            if(parent!=-1){
-                int edge_idx=parent_edge_index[curr];
-                if(edge_idx!=std::numeric_limits<int>::max()){
-                    const Edge& edge=adjList[parent][edge_idx];
-                    current_path_length+=edge.length;
-                    current_path.edge_ids.push_back(edge.id);
+        PathData path;
+        double total_len = 0.0;
+        int cur = destination;
+        while (cur != -1) {
+            path.nodes.push_back(cur);
+            int p = parent_node[cur];
+            if (p != -1) {
+                int eidx = parent_edge_idx[cur];
+                if (eidx >= 0 && eidx < (int)adjList[p].size()) {
+                    const Edge &edge = adjList[p][eidx];
+                    path.edge_id.push_back(edge.id);
+                    total_len += edge.length;
                 }
             }
-            curr=parent;
+            cur = p;
         }
-        std::reverse(current_path.nodes.begin(),current_path.nodes.end());
-        std::reverse(current_path.edge_ids.begin(),current_path.edge_ids.end());
+        std::reverse(path.nodes.begin(), path.nodes.end());
+        std::reverse(path.edge_id.begin(), path.edge_id.end());
+        path.length = total_len;
 
-        current_path.length=current_path_length;
-        found_paths.push_back(current_path);
-
-        for(int edge_id:current_path.edge_ids){
-            edge_usage_count[edge_id]++;
+        bool dup = false;
+        for (const auto &fp : found_paths) {
+            if (fp.nodes == path.nodes) { dup = true; break; }
         }
+        if (dup) continue;
 
-        if(i==0){
-            best_path_length=current_path.length;
-            best_path_edge_ids.insert(current_path.edge_ids.begin(),current_path.edge_ids.end());
-        }
+        for (int e : path.edge_id) edge_usage_count[e] += 1;
+        found_paths.push_back(path);
+
+        if ((int)found_paths.size() >= std::max(k * 5, 50)) break;
     }
 
-    std::sort(found_paths.begin(), found_paths.end(), [](const PathData& a, const PathData& b) {
+    if (found_paths.empty()) {
+        output["possible"] = false;
+        return output;
+    }
+
+    std::sort(found_paths.begin(), found_paths.end(), [](const PathData &a, const PathData &b) {
         return a.length < b.length;
     });
 
-    for(const auto& path_data:found_paths){
-        json path_json;
-        path_json["path"]=json::array();
-        for(auto node:path_data.nodes){
-            path_json["path"].push_back(node);
+    std::vector<PathData> selected;
+    selected.reserve(k);
+    for (const auto &cand : found_paths) {
+        if (selected.empty()) {
+            selected.push_back(cand);
+            if ((int)selected.size() >= k) break;
+            continue;
         }
-        path_json["length"]=path_data.length;
-
-        // double dist_penalty=0.0;
-        // if(best_path_length>1e-6){
-        //     dist_penalty=(path_data.length-best_path_length)/best_path_length;
-        // }
-
-        // int overlap_count=0;
-        // std::set<int> unique_path_edges(path_data.edge_ids.begin(),path_data.edge_ids.end());
-        // for(int edge_id:unique_path_edges){
-        //     if(best_path_edge_ids.count(edge_id)){
-        //         overlap_count++;
-        //     }
-        // }
-        // double overlap_penalty=0.0;
-        // if(!best_path_edge_ids.empty()){
-        //     overlap_penalty=static_cast<double>(overlap_count)/best_path_edge_ids.size();
-        // }
-
-        // double final_penalty=(dist_weight*dist_penalty)+(overlap_weight*overlap_penalty);
-        // path_json["penalty"]=final_penalty;
-
-        output["paths"].push_back(path_json);
+        bool too_similar = false;
+        for (const auto &sel : selected) {
+            double overlap = edge_overlap_ratio(cand.edge_id, sel.edge_id);
+            if (overlap > overlap_threshold) { too_similar = true; break; }
+        }
+        if (!too_similar) selected.push_back(cand);
+        if ((int)selected.size() >= k) break;
     }
 
-    output["possible"]=!found_paths.empty();
+    double relaxed = overlap_threshold;
+    int relax_steps = 0;
+    while ((int)selected.size() < k && relax_steps < 5) {
+        relaxed += 10.0;
+        for (const auto &cand : found_paths) {
+            bool already = false;
+            for (const auto &s : selected) if (s.nodes == cand.nodes) { already = true; break; }
+            if (already) continue;
+            
+            bool too_similar = false;
+            for (const auto &sel : selected) {
+                double overlap = edge_overlap_ratio(cand.edge_id, sel.edge_id);
+                if (overlap > relaxed) { too_similar = true; break; }
+            }
+            if (!too_similar) selected.push_back(cand);
+            if ((int)selected.size() >= k) break;
+        }
+        relax_steps++;
+    }
+
+    std::sort(selected.begin(), selected.end(), [](const PathData &a, const PathData &b) {
+        return a.length < b.length;
+    });
+
+    for (const auto &p : selected) {
+        output["paths"].push_back({
+            {"path", p.nodes},
+            {"length", std::round(p.length * 1000.0) / 1000.0}
+        });
+    }
+    output["possible"] = !selected.empty();
     return output;
 }
 

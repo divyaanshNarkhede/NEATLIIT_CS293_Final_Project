@@ -66,7 +66,7 @@ KShortestpaths::Path KShortestpaths::runDjikstra(
         }
     }
     Path result;
-    if(dist[final]=1e9){
+    if(dist[final] >= 1e9){
         result.cost=-1;
         return result;
     }

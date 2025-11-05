@@ -1,7 +1,7 @@
 #include <iostream>
 #include <fstream>
 #include <string>
-#include "Graph.hpp"
+#include "Graph.hpp" // Contains both Graph and KShortestpaths class definitions
 
 static void usage(const char* progName) {
     std::cerr << "Usage: " << progName << " <graph.json> <queries.json> <output.json>" << std::endl;
@@ -33,6 +33,9 @@ int main(int argc, char* argv[]) {
     }
 
     Graph graph(graphJson);
+    
+    // --- FIX 1: Instantiate the KShortestpaths solver ---
+    KShortestpaths ksp_solver(graph); 
 
     try {
         std::ifstream queryFile(queryPath);
@@ -69,8 +72,16 @@ int main(int argc, char* argv[]) {
         }
 
         const std::string type = event["type"];
-        if (type == "k_shortest_paths" || type == "kshortestpaths" || type == "k_shortestpaths_heuristic" || type == "k_shortest_paths_heuristic") {
-            output["responses"].push_back(graph.kshortestpaths_heuristic(event));
+        
+        // --- FIX 2: Modified logic block to call the correct solver ---
+        if (type == "k_shortest_paths" || type == "kshortestpaths") {
+            // Now calls your correct KShortestpaths (Yen's) solver
+            output["responses"].push_back(ksp_solver.computepaths(event));
+        
+        } else if (type == "k_shortest_paths_heuristic") {
+            // Still calls the old heuristic if specified
+            output["responses"].push_back(graph.k_shortest_paths_heuristic(event));
+        
         } else if (type == "approx_shortest_path") {
             output["responses"].push_back(graph.approx_shortest_path(event));
         } else if (type == "remove_edge" || type == "modify_edge") {
