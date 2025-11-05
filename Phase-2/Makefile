@@ -2,8 +2,6 @@ CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -O2
 INCLUDES := -I.
 
-# FIX 1: Add your KShortestpaths implementation file to the source list
-# (If your file is not named KShortestpaths.cpp, change it here)
 SRC := phase2.cpp main.cpp KShortestpaths.cpp
 
 OBJ := $(SRC:.cpp=.o)

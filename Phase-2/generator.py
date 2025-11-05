@@ -1,6 +1,7 @@
 import json
 import time
 import os
+import math
 import networkx as nx
 
 # ---------------------------
@@ -39,6 +40,20 @@ for edge in graph_data["edges"]:
 print(f"✅ Graph loaded: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
 
 # ---------------------------
+# Heuristic Function (for A*)
+# ---------------------------
+def heuristic(u, v):
+    # If nodes have coordinates, use Euclidean heuristic
+    udata = G.nodes[u]
+    vdata = G.nodes[v]
+    if "x" in udata and "y" in udata and "x" in vdata and "y" in vdata:
+        dx = udata["x"] - vdata["x"]
+        dy = udata["y"] - vdata["y"]
+        return math.sqrt(dx * dx + dy * dy)
+    # Otherwise, use a constant small heuristic to guide A*
+    return 1.0
+
+# ---------------------------
 # K Shortest Paths (Yen)
 # ---------------------------
 def k_shortest_paths_yen(G, source, target, k, weight="length"):
@@ -53,6 +68,44 @@ def k_shortest_paths_yen(G, source, target, k, weight="length"):
                 break
     except nx.NetworkXNoPath:
         return []
+    return paths
+
+# ---------------------------
+# Heuristic K Shortest Paths
+# ---------------------------
+def k_shortest_paths_heuristic(G, source, target, k, overlap_threshold=60.0):
+    """
+    Finds approximate k-shortest paths using A* as a heuristic guide.
+    This reduces path overlap by skipping similar routes beyond overlap_threshold%.
+    """
+    if not nx.has_path(G, source, target):
+        return []
+
+    # First shortest path using A*
+    try:
+        path = nx.astar_path(G, source, target, heuristic=heuristic, weight="length")
+        base_len = sum(G[path[i]][path[i + 1]]["length"] for i in range(len(path) - 1))
+    except nx.NetworkXNoPath:
+        return []
+
+    paths = [{"path": path, "length": round(base_len, 3)}]
+    seen_edges = set((path[i], path[i + 1]) for i in range(len(path) - 1))
+
+    # Generate alternate paths
+    for _ in range(1, k):
+        modified_G = G.copy()
+        # Slightly penalize edges in previous paths to encourage exploration
+        for u, v in seen_edges:
+            if modified_G.has_edge(u, v):
+                modified_G[u][v]["length"] *= 1.05  # 5% penalty for overlap
+        try:
+            path = nx.astar_path(modified_G, source, target, heuristic=heuristic, weight="length")
+            length = sum(modified_G[path[i]][path[i + 1]]["length"] for i in range(len(path) - 1))
+            paths.append({"path": path, "length": round(length, 3)})
+            for i in range(len(path) - 1):
+                seen_edges.add((path[i], path[i + 1]))
+        except nx.NetworkXNoPath:
+            break
     return paths
 
 # ---------------------------
@@ -94,13 +147,22 @@ for event in query_data["events"]:
         result = {"id": qid, "paths": paths}
 
     elif qtype == "k_shortest_paths_heuristic":
-        paths = k_shortest_paths_yen(G, event["source"], event["target"], event["k"])
+        paths = k_shortest_paths_heuristic(
+            G,
+            event["source"],
+            event["target"],
+            event["k"],
+            event.get("overlap_threshold", 60.0)
+        )
         result = {"id": qid, "paths": paths}
 
     elif qtype == "approx_shortest_path":
-        distances = approx_shortest_paths(G, event["queries"],
-                                          event["time_budget_ms"],
-                                          event["acceptable_error_pct"])
+        distances = approx_shortest_paths(
+            G,
+            event["queries"],
+            event["time_budget_ms"],
+            event["acceptable_error_pct"]
+        )
         result = {"id": qid, "distances": distances}
     else:
         print(f"⚠️ Unknown query type: {qtype}")

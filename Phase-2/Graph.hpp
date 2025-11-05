@@ -34,6 +34,12 @@ struct Edge{
     bool isActive=true;
 };
 
+struct PathData{
+    std::vector<int> nodes;
+    std::vector<int> edge_id;
+    double length{std::numeric_limits<double>::infinity()};
+};
+
 class KShortestpaths;
 
 class Graph{
@@ -49,6 +55,16 @@ class Graph{
         std::vector<int> landmarks;
         std::vector<std::vector<double>> dist_from_landmark;
         std::vector<std::vector<double>> dist_to_landmark;
+        
+        const Edge* get_edge(int u, int v) const;
+        double calculate_path_length(const std::vector<int>& path_nodes) const;
+        std::vector<int> calculate_path_edges(const std::vector<int>& path_nodes) const;
+        PathData dijkstra_for_yen(int source, int target) const;
+        bool path_list_contains(const std::vector<PathData>& container, const PathData& path) const;
+        std::vector<PathData> yens_algorithm(int source, int target, int k);
+        double calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const;
+        double calculate_total_penalty(const std::vector<PathData>& current_selection,const PathData& candidate, double overlap_threshold,double shortest_length) const;
+        std::vector<PathData> select_paths_with_heuristic(const std::vector<PathData>& candidate_paths,int k, double overlap_threshold,double shortest_length) const;
         //key is the id of the source node and the value is the vector of the outgoing edges from the starting node
         std::vector<double> run_landmark_dijkstra(int start_node, bool reverse = false) const;
         void select_landmarks(int k = 20);
