@@ -3,7 +3,7 @@ CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -O2
 INCLUDES := -I.
 SRC := phase2.cpp main.cpp
 OBJ := $(SRC:.cpp=.o)
-TARGET := phase2_runner
+TARGET := phase2
 
 .PHONY: all check clean rebuild run
 

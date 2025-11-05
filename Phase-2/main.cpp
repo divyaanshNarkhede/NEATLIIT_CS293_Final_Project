@@ -70,6 +70,8 @@ int main(int argc, char* argv[]) {
         const std::string type = event["type"];
         if (type == "k_shortest_paths" || type == "kshortestpaths" || type == "kshortestpaths_heuristic") {
             output["responses"].push_back(graph.kshortestpaths_heuristic(event));
+        } else if (type == "approx_shortest_path") {
+            output["responses"].push_back(graph.approx_shortest_path(event));
         } else if (type == "remove_edge" || type == "modify_edge") {
             json result = graph.handleupdate(event);
             result["type"] = type;
