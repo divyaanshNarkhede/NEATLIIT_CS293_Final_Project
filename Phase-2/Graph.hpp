@@ -11,6 +11,7 @@
 #include<cmath>
 #include<random>
 #include<chrono>
+#include<optional>
 #include "json.hpp"
 using json=nlohmann::json;
 
@@ -56,10 +57,12 @@ class Graph{
         std::vector<std::vector<double>> dist_from_landmark;
         std::vector<std::vector<double>> dist_to_landmark;
         
-        const Edge* get_edge(int u, int v) const;
+        std::optional<Edge> get_edge(int u, int v) const;
+
         double calculate_path_length(const std::vector<int>& path_nodes) const;
         std::vector<int> calculate_path_edges(const std::vector<int>& path_nodes) const;
-        PathData dijkstra_for_yen(int source, int target) const;
+        PathData dijkstra(int source, int target, const std::set<std::pair<int, int>>& forbidden_edges) const;
+        
         bool path_list_contains(const std::vector<PathData>& container, const PathData& path) const;
         std::vector<PathData> yens_algorithm(int source, int target, int k);
         double calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const;

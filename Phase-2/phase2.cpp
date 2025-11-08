@@ -6,24 +6,25 @@ struct PathDataCompare {
     }
 };
 
-const Edge* Graph::get_edge(int u, int v) const {
+std::optional<Edge> Graph::get_edge(int u, int v) const {
     auto it = adjList.find(u);
-    if (it != adjList.end()) {
-        for (const auto& edge : it->second) {
-            if (edge.final == v && edge.isActive) {
-                return &edge;
-            }
+    if (it == adjList.end()) return std::nullopt;
+
+    for (const Edge& edge : it->second) {
+        if (edge.final == v && edge.isActive) {
+            return edge;
         }
     }
-    return nullptr;
+    return std::nullopt;
 }
+
 
 double Graph::calculate_path_length(const std::vector<int>& path_nodes) const {
     double length = 0;
     for (size_t i = 0; i < path_nodes.size() - 1; i++) {
-        const Edge* edge = get_edge(path_nodes[i], path_nodes[i + 1]);
-        if (edge) {
-            length += edge->length;
+        auto edge_opt = get_edge(path_nodes[i], path_nodes[i + 1]);
+        if (edge_opt) {
+            length += edge_opt->length;
         } else {
             return std::numeric_limits<double>::infinity();
         }
@@ -34,21 +35,25 @@ double Graph::calculate_path_length(const std::vector<int>& path_nodes) const {
 std::vector<int> Graph::calculate_path_edges(const std::vector<int>& path_nodes) const {
     std::vector<int> edge_ids;
     for (size_t i = 0; i < path_nodes.size() - 1; i++) {
-        const Edge* edge = get_edge(path_nodes[i], path_nodes[i + 1]);
-        if (edge) {
-            edge_ids.push_back(edge->id);
+        auto edge_opt = get_edge(path_nodes[i], path_nodes[i + 1]);
+        if (edge_opt) {
+            edge_ids.push_back(edge_opt->id);
+        } else {
+            // handle missing edge gracefully
+            return {};
         }
     }
     return edge_ids;
 }
 
-
-PathData Graph::dijkstra_for_yen(int source, int target) const {
+PathData Graph::dijkstra(int source, int target, const std::set<std::pair<int, int>>& forbidden_edges) const {
+    if (source < 0 || source >= numnodes || target < 0 || target >= numnodes) {
+        return {{}, {}, std::numeric_limits<double>::infinity()};
+    }
+    
     const double INF = std::numeric_limits<double>::infinity();
     std::unordered_map<int, double> dist;
     std::unordered_map<int, int> prev;
-    
-    // REMOVED O(V) loop
     
     dist[source] = 0;
 
@@ -63,21 +68,23 @@ PathData Graph::dijkstra_for_yen(int source, int target) const {
 
         if (u == target) break;
         
-        // Use .at() for visited nodes, .count() for unvisited
-        if (dist.count(u) && current_dist > dist.at(u)) continue; 
+        if (dist.count(u) && current_dist > dist.at(u)) continue;
 
         auto it = adjList.find(u);
         if (it == adjList.end()) continue;
 
-        for (const auto& edge : it->second) {
+        for (const Edge& edge : it->second) {
             if (!edge.isActive) continue;
+
+            // Check if this edge is forbidden (only if forbidden_edges is provided)
+            if (!forbidden_edges.empty() && forbidden_edges.count({u, edge.final}) > 0) {
+                continue;
+            }
 
             int v = edge.final;
             double new_dist = current_dist + edge.length;
 
-            // OPTIMIZED CHECK:
-            // Check if v has not been visited OR if we found a shorter path
-            if (!dist.count(v) || new_dist < dist.at(v)) { 
+            if (!dist.count(v) || new_dist < dist.at(v)) {
                 dist[v] = new_dist;
                 prev[v] = u;
                 pq.push({new_dist, v});
@@ -85,7 +92,6 @@ PathData Graph::dijkstra_for_yen(int source, int target) const {
         }
     }
 
-    // This check is now more important
     if (!dist.count(target)) {
         return {{}, {}, INF};
     }
@@ -111,13 +117,13 @@ bool Graph::path_list_contains(const std::vector<PathData>& container, const Pat
     return false;
 }
 
-
 std::vector<PathData> Graph::yens_algorithm(int source, int target, int k) {
     std::vector<PathData> A;
     std::priority_queue<PathData, std::vector<PathData>, PathDataCompare> B;
     std::set<std::vector<int>> B_nodes;
 
-    PathData first_path = dijkstra_for_yen(source, target);
+    // Use the unified dijkstra with empty forbidden_edges set
+    PathData first_path = dijkstra(source, target, {});
     if (first_path.length == std::numeric_limits<double>::infinity()) {
         return {};
     }
@@ -130,47 +136,34 @@ std::vector<PathData> Graph::yens_algorithm(int source, int target, int k) {
             int spurNode = prev_path.nodes[i];
             
             std::vector<int> rootPathNodes(prev_path.nodes.begin(), prev_path.nodes.begin() + i + 1);
-            std::vector<int> rootPathEdges(prev_path.edge_id.begin(), prev_path.edge_id.begin() + i);
-
-            std::vector<std::pair<int, int>> deactivated_edge_indices;
-
+            
+            std::set<std::pair<int, int>> forbidden_edges;
+            
             for (const auto& path : A) {
                 if (path.nodes.size() > i + 1 &&
                     std::equal(rootPathNodes.begin(), rootPathNodes.end(), path.nodes.begin())) {
                     
                     int next_node = path.nodes[i + 1];
-                    
-                    auto it = adjList.find(spurNode);
-                    if (it != adjList.end()) {
-                        for (size_t adj_idx = 0; adj_idx < it->second.size(); ++adj_idx) {
-                            if (it->second[adj_idx].final == next_node && it->second[adj_idx].isActive) {
-                                it->second[adj_idx].isActive = false; // Deactivate
-                                deactivated_edge_indices.push_back({spurNode, adj_idx});
-                                break;
-                            }
-                        }
-                    }
+                    forbidden_edges.insert({spurNode, next_node});
                 }
             }
             
-            PathData spur_path = dijkstra_for_yen(spurNode, target);
-
-            for (auto& p : deactivated_edge_indices) {
-                adjList[p.first][p.second].isActive = true;
-            }
+            // Use the unified dijkstra with forbidden_edges set
+            PathData spur_path = dijkstra(spurNode, target, forbidden_edges);
 
             if (spur_path.length != std::numeric_limits<double>::infinity()) {
                 std::vector<int> total_path_nodes = rootPathNodes;
                 total_path_nodes.insert(total_path_nodes.end(),
-                                          spur_path.nodes.begin() + 1,
-                                          spur_path.nodes.end());
+                                        spur_path.nodes.begin() + 1,
+                                        spur_path.nodes.end());
                 
                 double total_length = calculate_path_length(total_path_nodes);
                 std::vector<int> total_edge_ids = calculate_path_edges(total_path_nodes);
                 
                 PathData candidate_path = {total_path_nodes, total_edge_ids, total_length};
 
-                if (!path_list_contains(A, candidate_path) && B_nodes.find(candidate_path.nodes) == B_nodes.end()) {
+                if (!path_list_contains(A, candidate_path) && 
+                    B_nodes.find(candidate_path.nodes) == B_nodes.end()) {
                     B.push(candidate_path);
                     B_nodes.insert(candidate_path.nodes);
                 }
@@ -236,78 +229,58 @@ std::vector<PathData> Graph::select_paths_with_heuristic(
     double shortest_length) const {
 
     if (candidate_paths.empty()) return {};
-    // If we have k or fewer candidates, just return them all.
     if (candidate_paths.size() <= (size_t)k) return candidate_paths;
 
     std::vector<PathData> selected;
-    selected.push_back(candidate_paths[0]); // Always select the shortest path first
+    selected.push_back(candidate_paths[0]);
 
-    // This struct will hold the state of each candidate in the priority queue
     struct CandidateInfo {
-        int index;              // Index into candidate_paths
-        double dist_penalty;    // Pre-calculated distance penalty
-        double overlap_count;   // How many *selected* paths it overlaps with
-        double current_score;   // The final score used for ranking
+        int index;
+        double dist_penalty;
+        double overlap_count;
+        double current_score;
 
-        // Comparator for std::set (to make it a min-priority-queue)
         bool operator<(const CandidateInfo& other) const {
             if (current_score != other.current_score) {
                 return current_score < other.current_score;
             }
-            return index < other.index; // Stable tie-breaker
+            return index < other.index;
         }
     };
 
-    // Use std::set as a priority queue that allows O(log n) updates (erase + insert)
     std::set<CandidateInfo> pq;
-    
-    // This vector stores the up-to-date info for all candidates,
-    // allowing us to find the "old" entry in the set before an update.
     std::vector<CandidateInfo> candidate_info_lookup(candidate_paths.size());
 
-    const PathData& s0 = selected[0]; // The first selected path (shortest)
+    const PathData& s0 = selected[0];
 
-    // 1. Initialize all candidates (j=1 to K_c-1)
     for (size_t j = 1; j < candidate_paths.size(); ++j) {
         const PathData& candidate = candidate_paths[j];
         
-        // Pre-calculate the static distance penalty
         double dist_pen = (candidate.length - shortest_length) / shortest_length / 100.0 + 0.1;
         double overlap_count = 0;
         
-        // Calculate initial overlap against the *only* selected path (s0)
         if (calculate_edge_overlap(candidate.edge_id, s0.edge_id) > overlap_threshold) {
             overlap_count = 1.0;
         }
 
-        // Calculate the initial score
-        // (Using the logic from the previous answer: score = overlap * distance)
         double score = (overlap_count > 0) ? (overlap_count * dist_pen) : dist_pen;
         
         CandidateInfo info = {static_cast<int>(j), dist_pen, overlap_count, score};
         
-        candidate_info_lookup[j] = info; // Store for later lookup
-        pq.insert(info);                   // Add to priority queue
+        candidate_info_lookup[j] = info;
+        pq.insert(info);
     }
 
-    // 2. Loop to find the next k-1 best paths
     for (int i = 1; i < k && !pq.empty(); i++) {
-        
-        // 3. Get the best candidate (lowest score) from the priority queue
         auto it_best = pq.begin();
         int best_index = it_best->index;
         
-        // Add its path to the final 'selected' list
         const PathData& new_selected_path = candidate_paths[best_index];
         selected.push_back(new_selected_path);
         
-        // Remove it from the priority queue and our lookup vector
-        pq.erase(it_best); // O(log K_c)
-        candidate_info_lookup[best_index].index = -1; // Mark as used
+        pq.erase(it_best);
+        candidate_info_lookup[best_index].index = -1;
 
-        
-        // 4. Update the scores of all *remaining* candidates in the pq
-        // We must iterate over a copy, as we are modifying the set.
         std::vector<CandidateInfo> candidates_to_update;
         for(const auto& info : pq) {
             candidates_to_update.push_back(info);
@@ -316,23 +289,14 @@ std::vector<PathData> Graph::select_paths_with_heuristic(
         for (const auto& old_info : candidates_to_update) {
             const PathData& candidate_to_check = candidate_paths[old_info.index];
             
-            // Check overlap only against the *newly added* path
             if (calculate_edge_overlap(candidate_to_check.edge_id, new_selected_path.edge_id) > overlap_threshold) {
+                pq.erase(old_info);
                 
-                // This candidate's score is now outdated. We must update it.
-                
-                // First, remove the old entry from the pq
-                pq.erase(old_info); // O(log K_c)
-                
-                // Create the new entry with the updated overlap count and score
                 CandidateInfo new_info = old_info;
                 new_info.overlap_count += 1.0;
                 new_info.current_score = new_info.overlap_count * new_info.dist_penalty;
                 
-                // Re-insert into pq, which places it at its new rank
-                pq.insert(new_info); // O(log K_c)
-                
-                // Update our master info list as well
+                pq.insert(new_info);
                 candidate_info_lookup[new_info.index] = new_info;
             }
         }
@@ -343,10 +307,20 @@ std::vector<PathData> Graph::select_paths_with_heuristic(
 
 Graph::Graph(const json& graphdata) {
     this->numnodes = graphdata["meta"]["nodes"];
+    
+    if (numnodes <= 0) {
+        throw std::invalid_argument("Invalid number of nodes in graph data");
+    }
+    
     this->nodes.resize(this->numnodes);
     for (auto& jsonnode : graphdata["nodes"]) {
         Node N;
         N.id = jsonnode["id"];
+        
+        if (N.id < 0 || N.id >= numnodes) {
+            throw std::out_of_range("Node ID out of range: " + std::to_string(N.id));
+        }
+        
         N.latitude = jsonnode["lat"];
         N.longitude = jsonnode["lon"];
         if (jsonnode.contains("pois")) {
@@ -416,7 +390,8 @@ json Graph::k_shortest_paths_heuristic(const json& query) {
         return output;
     }
 
-    PathData shortest_path = dijkstra_for_yen(source, destination);
+    // Use the unified dijkstra function
+    PathData shortest_path = dijkstra(source, destination, {});
     if (shortest_path.length == std::numeric_limits<double>::infinity()) {
         output["possible"] = false;
         return output;
@@ -444,7 +419,8 @@ json Graph::k_shortest_paths_heuristic(const json& query) {
 }
 
 double Graph::euclidean_dist(int node_id_a, int node_id_b) const {
-    if (node_id_a < 0 || node_id_a >= numnodes || node_id_b < 0 || node_id_b >= numnodes) {
+    if (node_id_a < 0 || node_id_a >= numnodes || node_id_b < 0 || node_id_b >= numnodes ||
+        nodes.empty()) {
         return std::numeric_limits<double>::infinity();
     }
 
@@ -576,7 +552,6 @@ double Graph::alt_heuristic(int u, int t) const {
     return h;
 }
 
-
 json Graph::approx_shortest_path(const json& query) {
     json output;
     output["id"] = query["id"];
@@ -666,5 +641,4 @@ json Graph::approx_shortest_path(const json& query) {
         visited_in_query.clear();
     }
     return output;
-
 }

@@ -9,8 +9,8 @@ INPUT_DIR = "inputs"
 GRAPH_FILE = os.path.join(INPUT_DIR, "graph.json")
 
 # 🔹 Change these for your query
-SOURCE_NODE = 169
-TARGET_NODE = 159
+SOURCE_NODE = 111
+TARGET_NODE = 183
 
 # Limits (to prevent explosion)
 MAX_PATHS = 100
