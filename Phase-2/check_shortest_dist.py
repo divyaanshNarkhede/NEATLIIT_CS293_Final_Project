@@ -2,16 +2,13 @@ import json
 import os
 import sys
 import networkx as nx
+import argparse  # 🔹 Added for command line arguments
 
 # ---------------------------
 # Configuration
 # ---------------------------
 INPUT_DIR = "inputs"
 GRAPH_FILE = os.path.join(INPUT_DIR, "graph.json")
-
-# 🔹 Change these to match the query you want to debug
-SOURCE_NODE = 173
-TARGET_NODE = 198
 
 # ---------------------------
 # Load Graph
@@ -67,8 +64,20 @@ def find_shortest_distance(G, source, target):
 # Main Execution
 # ---------------------------
 if __name__ == "__main__":
+    # 🔹 Parse Command Line Arguments
+    parser = argparse.ArgumentParser(description="Find shortest path between two nodes.")
+    parser.add_argument("source", type=int, help="The Source Node ID")
+    parser.add_argument("target", type=int, help="The Target Node ID")
+    
+    args = parser.parse_args()
+
+    SOURCE_NODE = args.source
+    TARGET_NODE = args.target
+
+    # Load Graph
     G = load_graph(GRAPH_FILE)
     
+    # Validate Nodes
     if SOURCE_NODE not in G:
         print(f"❌ Source node {SOURCE_NODE} does not exist in the graph.")
     elif TARGET_NODE not in G:

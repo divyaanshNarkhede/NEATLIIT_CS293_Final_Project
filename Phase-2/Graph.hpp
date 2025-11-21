@@ -1,29 +1,36 @@
-#include<iostream>
-#include<fstream>
-#include<string>
-#include<vector>
-#include<unordered_map>
-#include<set>
-#include<unordered_set>
-#include<queue>
-#include<limits>
-#include<algorithm>
-#include<cmath>
-#include<random>
-#include<chrono>
-#include<optional>
+#ifndef GRAPH_HPP
+#define GRAPH_HPP
+
+#include <iostream>
+#include <fstream>
+#include <string>
+#include <vector>
+#include <unordered_map>
+#include <set>
+#include <unordered_set>
+#include <queue>
+#include <limits>
+#include <algorithm>
+#include <cmath>
+#include <random>
+#include <chrono>
+#include <optional>
 #include "json.hpp"
-using json=nlohmann::json;
 
+using json = nlohmann::json;
 
-struct Node{
+// ==========================================
+// STRUCTS
+// ==========================================
+
+struct Node {
     int id;
     double latitude;
     double longitude;
     std::vector<std::string> pois;
 };
 
-struct Edge{
+struct Edge {
     int id;
     int initial;
     int final;
@@ -32,132 +39,267 @@ struct Edge{
     std::vector<double> speedprofile;
     bool oneway;
     std::string roadtype;
-    bool isActive=true;
+    bool isActive = true;
 };
 
-struct PathData{
+struct PathData {
     std::vector<int> nodes;
     std::vector<int> edge_id;
     double length{std::numeric_limits<double>::infinity()};
+    
+    bool operator==(const PathData& other) const {
+        return nodes == other.nodes;
+    }
+    
+    // For Min-Priority Queue (Smallest length at top)
+    bool operator>(const PathData& other) const {
+        return length > other.length;
+    }
 };
 
+// ADDED: PathHash struct definition so it is visible to .cpp files
+struct PathHash {
+    size_t operator()(const std::vector<int>& v) const {
+        size_t seed = 0;
+        for (int i : v) {
+            // Standard hash combination similar to boost::hash_combine
+            seed ^= std::hash<int>{}(i) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+        }
+        return seed;
+    }
+};
+
+// Forward Declarations
 class KShortestpaths;
+class KShortestPathsHeuristic;
 class ApproxShortestPath;
 
-class Graph{
+// ==========================================
+// GRAPH CLASS
+// ==========================================
+
+class Graph {
     friend class KShortestpaths;
+    friend class KShortestPathsHeuristic;
     friend class ApproxShortestPath;
 
-    private:
-        int numnodes;
-        std::vector<Node> nodes; // where index is the id of the node
-        std::unordered_map<int,std::vector<std::pair<int,size_t>>>Edgelook;
-        std::unordered_map<int,std::vector<std::pair<int,size_t>>> revEdgelook;
-        //key of the map is the id of the edge and the value is {startnode,index of the edge in adj[startnode]}
-        std::unordered_map<int,std::vector<Edge>>adjList;
-        std::unordered_map<int,std::vector<Edge>> revAdjList;
-
-        void init_nodes(const json& graphdata);
-        void init_edges(const json& graphdata);
-        
-        std::optional<Edge> get_edge(int u, int v) const;
-
-        double calculate_path_length(const std::vector<int>& path_nodes) const;
-        std::vector<int> calculate_path_edges(const std::vector<int>& path_nodes) const;
-        PathData dijkstra(int source, int target, const std::set<std::pair<int, int>>& forbidden_edges) const;
-        
-        bool path_list_contains(const std::vector<PathData>& container, const PathData& path) const;
-        std::vector<PathData> yens_algorithm(int source, int target, int k);
-        double calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const;
-        double calculate_total_penalty(const std::vector<PathData>& current_selection,const PathData& candidate, double overlap_threshold,double shortest_length) const;
-        std::vector<PathData> select_paths_with_heuristic(const std::vector<PathData>& candidate_paths,int k, double overlap_threshold,double shortest_length) const;
-        //key is the id of the source node and the value is the vector of the outgoing edges from the starting node
-
-        std::vector<int> landmarks;
-        std::vector<std::vector<double>> dist_from_landmark;
-        std::vector<std::vector<double>> dist_to_landmark;
+private:
+    int numnodes;
+    std::vector<Node> nodes; 
     
-    public:
-        Graph(const json& graphdata);
-        json k_shortest_paths_heuristic(const json& query);
+    // Lookup Maps
+    std::unordered_map<int, std::vector<std::pair<int, size_t>>> Edgelook;
+    std::unordered_map<int, std::vector<std::pair<int, size_t>>> revEdgelook;
+    std::unordered_map<int, std::vector<Edge>> adjList;
+    std::unordered_map<int, std::vector<Edge>> revAdjList;
 
-        json approx_shortest_path(const json& query);
-        void precompute_landmarks();
-       
+    // Phase 2 Part 3 Data
+    std::vector<int> landmarks;
+    std::vector<std::vector<double>> dist_from_landmark;
+    std::vector<std::vector<double>> dist_to_landmark;
+
+    void init_nodes(const json& graphdata);
+    void init_edges(const json& graphdata);
+
+    std::optional<Edge> get_edge(int u, int v) const;
+    
+    std::optional<Edge> getEdgeBetween(int u, int v) const {
+        return get_edge(u, v);
+    }
+
+    std::vector<double> run_dijkstra_internal(int start_node, bool reverse) const;
+
+public:
+    Graph(const json& graphdata);
+    
+    // Public API
+    json k_shortest_paths_heuristic(const json& query);
+    json approx_shortest_path(const json& query);
+    void precompute_landmarks();
 };
 
-class KShortestpaths{
-    private:
-        const Graph& graph;
-        int numnodes;
+// ==========================================
+// PHASE 2 PART 1: K Shortest Paths (Exact)
+// ==========================================
+class KShortestpaths {
+private:
+    const Graph& graph;
+    int numnodes;
 
-        struct Path{
-            double cost;
-            std::vector<int> nodes;
-            std::vector<int> edgeid;
-            Path():cost(0.0){}
-            Path(double d,const std::vector<int>& n,const std::vector<int>& e):cost(d),nodes(n),edgeid(e){}
-            //for priority queue
-            bool operator>(const Path& b) {
-                return cost>b.cost;
-            }
-            //for duplicate paths
-            bool operator<(const Path& b){
-                return nodes<b.nodes;
-            }
-        };
-        Path runDjikstra(
-            int source,
-            int final,
-            const std::string mode,
-            const std::set<int>& forbiddennodes,
-            const std::set<int>& forbiddenedge
-        );
-        bool findEdgeid(int id,int u,const Edge*& e);
-        json computeinternal(int source,int target,int k,int id,std::string mode);
+    struct Path {
+        double cost;
+        std::vector<int> nodes;
+        std::vector<int> edgeid;
+        Path() : cost(0.0) {}
+        Path(double d, const std::vector<int>& n, const std::vector<int>& e) 
+            : cost(d), nodes(n), edgeid(e) {}
+        
+        bool operator>(const Path& b) const { return cost > b.cost; }
+        bool operator<(const Path& b) const { return nodes < b.nodes; }
+    };
+    
+    Path runDjikstra(
+        int source,
+        int final,
+        const std::string mode,
+        const std::set<int>& forbiddennodes,
+        const std::set<int>& forbiddenedge
+    );
+    bool findEdgeid(int id,int u,const Edge*& e);
+    json computeinternal(int source,int target,int k,int id,std::string mode);
 
-    public:
-        KShortestpaths(const Graph& G);
-        json computepaths(const json& event);
+public:
+    KShortestpaths(const Graph& G);
+    json computepaths(const json& event);
 };
 
+
+// ==========================================
+// PHASE 2 PART 2: K Shortest Paths (Heuristic)
+// ==========================================
+class KShortestPathsHeuristic {
+private:
+    const Graph& graph;
+
+    PathData dijkstra(int source, int target, 
+                     const std::unordered_map<int, double>& penalty_map, 
+                     const std::set<int>& forbidden_nodes) const;
+    
+    std::vector<PathData> iterative_penalty_method(int source, int target, int k);
+    
+    double calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const;
+    
+    std::vector<PathData> select_paths_with_heuristic(
+        const std::vector<PathData>& candidate_paths,
+        int k, double overlap_threshold,
+        double shortest_length) const;
+
+public:
+    explicit KShortestPathsHeuristic(const Graph& g) : graph(g) {}
+    json k_shortest_paths_heuristic(const json& query);
+};
+
+
+// ==========================================
+// PHASE 2 PART 3: Approx Shortest Path
+// ==========================================
 class ApproxShortestPath {
     private:
         Graph& graph;
-
-        std::vector<double> compute_dijkstra_one_to_all(int start_node, bool reverse_graph);
-
-        void initialize_landmarks(int k);
+        
+        std::vector<int> visited;       
+        int visited_token;              
+        std::vector<double> g_score;    
+        std::vector<int> touched_nodes; 
 
     public:
         ApproxShortestPath(Graph& G);
         json compute(const json& query);
 };
 
-inline void Graph::init_nodes(const json& graphdata) {
-    this->numnodes = graphdata["meta"]["nodes"];
+inline std::vector<double> Graph::run_dijkstra_internal(int start_node, bool reverse) const {
+    std::vector<double> dist(numnodes, std::numeric_limits<double>::infinity());
+    using PDI = std::pair<double, int>;
+    std::priority_queue<PDI, std::vector<PDI>, std::greater<PDI>> pq;
 
-    if (numnodes <= 0) {
-        throw std::invalid_argument("Invalid number of nodes in graph data");
+    if (start_node >= 0 && start_node < numnodes) {
+        dist[start_node] = 0.0;
+        pq.push({0.0, start_node});
     }
 
-    this->nodes.resize(this->numnodes);
+    const auto& adj = reverse ? revAdjList : adjList;
 
+    while (!pq.empty()) {
+        double d = pq.top().first;
+        int u = pq.top().second;
+        pq.pop();
+
+        if (d > dist[u]) continue;
+        
+        if (adj.find(u) != adj.end()) {
+            for (const auto& edge : adj.at(u)) {
+                if (!edge.isActive) continue;
+                if (dist[u] + edge.length < dist[edge.final]) {
+                    dist[edge.final] = dist[u] + edge.length;
+                    pq.push({dist[edge.final], edge.final});
+                }
+            }
+        }
+    }
+    return dist;
+}
+
+inline void Graph::precompute_landmarks() {
+    // FIXED: Use size_t to avoid signed/unsigned comparison warnings
+    size_t k_target = (numnodes > 5000) ? 6 : 3; 
+    
+    std::vector<std::pair<int, int>> node_degrees;
+    node_degrees.reserve(numnodes);
+    for(int i = 0; i < numnodes; ++i) {
+        int deg = 0;
+        if(adjList.count(i)) deg += adjList.at(i).size();
+        if(revAdjList.count(i)) deg += revAdjList.at(i).size();
+        node_degrees.push_back({deg, i});
+    }
+    
+    std::sort(node_degrees.begin(), node_degrees.end(), [](const auto& a, const auto& b) {
+        return a.first > b.first;
+    });
+
+    landmarks.clear();
+    dist_from_landmark.clear();
+    dist_to_landmark.clear();
+
+    for (const auto& p : node_degrees) {
+        if (landmarks.size() >= k_target) break;
+        int candidate = p.second;
+        
+        bool too_close = false;
+        for (int existing : landmarks) {
+            double lat1 = nodes[candidate].latitude;
+            double lon1 = nodes[candidate].longitude;
+            double lat2 = nodes[existing].latitude;
+            double lon2 = nodes[existing].longitude;
+            
+            double dist = std::sqrt(std::pow(lat1 - lat2, 2) + std::pow(lon1 - lon2, 2));
+            if (dist < 0.02) { 
+                too_close = true; 
+                break; 
+            }
+        }
+        if (!too_close || landmarks.empty()) {
+            landmarks.push_back(candidate);
+        }
+    }
+    
+    size_t idx = 0;
+    while (landmarks.size() < k_target && idx < node_degrees.size()) {
+        int cand = node_degrees[idx].second;
+        bool exists = false;
+        for(int l : landmarks) if(l == cand) exists = true;
+        if(!exists) landmarks.push_back(cand);
+        idx++;
+    }
+
+    for (int lm_id : landmarks) {
+        dist_from_landmark.push_back(run_dijkstra_internal(lm_id, false)); 
+        dist_to_landmark.push_back(run_dijkstra_internal(lm_id, true));   
+    }
+}
+
+inline void Graph::init_nodes(const json& graphdata) {
+    this->numnodes = graphdata["meta"]["nodes"];
+    if (numnodes <= 0) throw std::invalid_argument("Invalid nodes");
+
+    this->nodes.resize(this->numnodes);
     for (auto& jsonnode : graphdata["nodes"]) {
         Node N;
         N.id = jsonnode["id"];
-
-        if (N.id < 0 || N.id >= numnodes) {
-            throw std::out_of_range("Node ID out of range: " + std::to_string(N.id));
-        }
-
+        if (N.id < 0 || N.id >= numnodes) continue; 
         N.latitude = jsonnode["lat"];
         N.longitude = jsonnode["lon"];
-
         if (jsonnode.contains("pois")) {
-            for (auto& poi : jsonnode["pois"]) {
-                N.pois.push_back(poi);
-            }
+            for (auto& poi : jsonnode["pois"]) N.pois.push_back(poi);
         }
         this->nodes[N.id] = N;
     }
@@ -176,34 +318,28 @@ inline void Graph::init_edges(const json& graphdata) {
         E.isActive = true;
 
         if (jsonedge.contains("speed_profile")) {
-            E.speedprofile.clear();
-            for (auto& speed : jsonedge["speed_profile"]) {
-                E.speedprofile.push_back(speed);
-            }
+            for (auto& speed : jsonedge["speed_profile"]) E.speedprofile.push_back(speed);
         }
 
         this->adjList[E.initial].push_back(E);
         this->Edgelook[E.id].push_back({E.initial, this->adjList[E.initial].size() - 1});
 
-        // Reverse edge for reverse graph
-        Edge fwd_rev = E;
-        fwd_rev.initial = E.final;
-        fwd_rev.final = E.initial;
-        this->revAdjList[fwd_rev.initial].push_back(fwd_rev);
+        Edge revE = E;
+        revE.initial = E.final;
+        revE.final = E.initial;
+        this->revAdjList[revE.initial].push_back(revE);
 
-        // Add backward edge if road is two-way
         if (!E.oneway) {
-            Edge backward = E;
-            backward.initial = E.final;
-            backward.final = E.initial;
+            Edge back = E;
+            back.initial = E.final;
+            back.final = E.initial;
+            this->adjList[back.initial].push_back(back);
+            this->Edgelook[E.id].push_back({back.initial, this->adjList[back.initial].size() - 1});
 
-            this->adjList[backward.initial].push_back(backward);
-            this->Edgelook[E.id].push_back({backward.initial, this->adjList[backward.initial].size() - 1});
-
-            Edge back_rev = backward;
-            back_rev.initial = backward.final;
-            back_rev.final = backward.initial;
-            this->revAdjList[back_rev.initial].push_back(back_rev);
+            Edge backRev = back;
+            backRev.initial = back.final;
+            backRev.final = back.initial;
+            this->revAdjList[backRev.initial].push_back(backRev);
         }
     }
 }
@@ -211,9 +347,16 @@ inline void Graph::init_edges(const json& graphdata) {
 inline Graph::Graph(const json& graphdata) {
     init_nodes(graphdata);
     init_edges(graphdata);
-
     precompute_landmarks();
 }
 
-inline void Graph::precompute_landmarks() {}
+inline std::optional<Edge> Graph::get_edge(int u, int v) const {
+    auto it = adjList.find(u);
+    if (it == adjList.end()) return std::nullopt;
+    for (const Edge& edge : it->second) {
+        if (edge.final == v && edge.isActive) return edge;
+    }
+    return std::nullopt;
+}
 
+#endif // GRAPH_HPP

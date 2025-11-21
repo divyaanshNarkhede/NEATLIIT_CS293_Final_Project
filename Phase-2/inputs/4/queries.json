@@ -1,0 +1,38 @@
+{
+    "meta" : { "id" : "qset1" },
+    "events" : [
+        {
+        "type": "approx_shortest_path",
+        "id": 13,
+        "queries": [
+            {
+                "source": 10,
+                "target": 4750},
+            {
+                "source": 4750,
+                "target": 4995},
+            {
+                "source": 4751,
+                "target": 4993}
+        ],
+        "time_budget_ms": 15,
+        "acceptable_error_pct": 5.0 
+        },
+        {
+            "type": "k_shortest_paths",
+            "id": 11,
+            "source": 10,
+            "target": 4750,
+            "k": 20,
+            "mode": "distance"
+        },
+        {
+            "type": "k_shortest_paths_heuristic",
+            "id": 10,
+            "source": 69,
+            "target": 420,
+            "k": 7,
+            "overlap_threshold": 60
+        }
+    ]
+}

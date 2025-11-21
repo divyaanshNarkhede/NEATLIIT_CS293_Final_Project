@@ -1,59 +1,25 @@
 #include "Graph.hpp"
 
-struct PathDataCompare {
-    bool operator()(const PathData& a, const PathData& b) const {
-        return a.length > b.length;
-    }
-};
-
-std::optional<Edge> Graph::get_edge(int u, int v) const {
-    auto it = adjList.find(u);
-    if (it == adjList.end()) return std::nullopt;
-
-    for (const Edge& edge : it->second) {
-        if (edge.final == v && edge.isActive) {
-            return edge;
-        }
-    }
-    return std::nullopt;
-}
-
-
-double Graph::calculate_path_length(const std::vector<int>& path_nodes) const {
-    double length = 0;
-    for (size_t i = 0; i < path_nodes.size() - 1; i++) {
-        auto edge_opt = get_edge(path_nodes[i], path_nodes[i + 1]);
-        if (edge_opt) {
-            length += edge_opt->length;
-        } else {
-            return std::numeric_limits<double>::infinity();
-        }
-    }
-    return length;
-}
-
-std::vector<int> Graph::calculate_path_edges(const std::vector<int>& path_nodes) const {
-    std::vector<int> edge_ids;
-    for (size_t i = 0; i < path_nodes.size() - 1; i++) {
-        auto edge_opt = get_edge(path_nodes[i], path_nodes[i + 1]);
-        if (edge_opt) {
-            edge_ids.push_back(edge_opt->id);
-        } else {
-            // handle missing edge gracefully
-            return {};
-        }
-    }
-    return edge_ids;
-}
-
-PathData Graph::dijkstra(int source, int target, const std::set<std::pair<int, int>>& forbidden_edges) const {
-    if (source < 0 || source >= numnodes || target < 0 || target >= numnodes) {
-        return {{}, {}, std::numeric_limits<double>::infinity()};
-    }
+// ==========================================
+// 1. Core Algorithm: Dijkstra with Penalties
+// ==========================================
+PathData KShortestPathsHeuristic::dijkstra(int source, int target, 
+                         const std::unordered_map<int, double>& penalty_map, 
+                         const std::set<int>& forbidden_nodes) const {
     
+    // Validate inputs
+    if (source < 0 || source >= graph.numnodes || target < 0 || target >= graph.numnodes) 
+        return {{}, {}, std::numeric_limits<double>::infinity()};
+    
+    if (forbidden_nodes.count(source) || forbidden_nodes.count(target)) 
+        return {{}, {}, std::numeric_limits<double>::infinity()};
+
     const double INF = std::numeric_limits<double>::infinity();
-    std::unordered_map<int, double> dist;
-    std::unordered_map<int, int> prev;
+    
+    // Data structures for Dijkstra
+    std::vector<double> dist(graph.numnodes, INF);
+    std::vector<int> prev_node(graph.numnodes, -1);
+    std::vector<int> prev_edge(graph.numnodes, -1); 
     
     dist[source] = 0;
 
@@ -62,293 +28,276 @@ PathData Graph::dijkstra(int source, int target, const std::set<std::pair<int, i
     pq.push({0, source});
 
     while (!pq.empty()) {
-        double current_dist = pq.top().first;
+        double d = pq.top().first;
         int u = pq.top().second;
         pq.pop();
 
+        if (d > dist[u]) continue;
         if (u == target) break;
-        
-        if (dist.count(u) && current_dist > dist.at(u)) continue;
 
-        auto it = adjList.find(u);
-        if (it == adjList.end()) continue;
+        // Iterate neighbors
+        auto it = graph.adjList.find(u);
+        if (it == graph.adjList.end()) continue;
 
         for (const Edge& edge : it->second) {
-            if (!edge.isActive) continue;
+            // Skip if edge/node is invalid
+            if (forbidden_nodes.count(edge.final)) continue;
 
-            // Check if this edge is forbidden (only if forbidden_edges is provided)
-            if (!forbidden_edges.empty() && forbidden_edges.count({u, edge.final}) > 0) {
-                continue;
+            // HEURISTIC WEIGHT CALCULATION
+            double weight = edge.length;
+            
+            // Check if this edge has a penalty and apply multiplier
+            auto p_it = penalty_map.find(edge.id);
+            if (p_it != penalty_map.end()) {
+                weight *= p_it->second; 
             }
 
-            int v = edge.final;
-            double new_dist = current_dist + edge.length;
+            double new_dist = d + weight;
 
-            if (!dist.count(v) || new_dist < dist.at(v)) {
-                dist[v] = new_dist;
-                prev[v] = u;
-                pq.push({new_dist, v});
+            if (new_dist < dist[edge.final]) {
+                dist[edge.final] = new_dist;
+                prev_node[edge.final] = u;
+                prev_edge[edge.final] = edge.id;
+                pq.push({new_dist, edge.final});
             }
         }
     }
 
-    if (!dist.count(target)) {
-        return {{}, {}, INF};
-    }
+    if (dist[target] == INF) return {{}, {}, INF};
 
-    std::vector<int> path_nodes;
+    // ============================================================
+    // FIXED: Reconstruct path using ORIGINAL lengths (Not Penalized)
+    // ============================================================
+    std::vector<int> reverse_nodes;
+    std::vector<int> reverse_edges;
+    double true_length = 0.0;
+
     int curr = target;
     while (curr != source) {
-        path_nodes.push_back(curr);
-        curr = prev[curr];
-    }
-    path_nodes.push_back(source);
-    std::reverse(path_nodes.begin(), path_nodes.end());
-
-    std::vector<int> path_edges = calculate_path_edges(path_nodes);
-    
-    return {path_nodes, path_edges, dist.at(target)};
-}
-
-bool Graph::path_list_contains(const std::vector<PathData>& container, const PathData& path) const {
-    for (const auto& p : container) {
-        if (p.nodes == path.nodes) return true;
-    }
-    return false;
-}
-
-std::vector<PathData> Graph::yens_algorithm(int source, int target, int k) {
-    std::vector<PathData> A;
-    std::priority_queue<PathData, std::vector<PathData>, PathDataCompare> B;
-    std::set<std::vector<int>> B_nodes;
-
-    // Use the unified dijkstra with empty forbidden_edges set
-    PathData first_path = dijkstra(source, target, {});
-    if (first_path.length == std::numeric_limits<double>::infinity()) {
-        return {};
-    }
-    A.push_back(first_path);
-
-    for (int ki = 1; ki < k; ki++) {
-        const PathData& prev_path = A[ki - 1];
-
-        for (size_t i = 0; i < prev_path.nodes.size() - 1; i++) {
-            int spurNode = prev_path.nodes[i];
-            
-            std::vector<int> rootPathNodes(prev_path.nodes.begin(), prev_path.nodes.begin() + i + 1);
-            
-            std::set<std::pair<int, int>> forbidden_edges;
-            
-            for (const auto& path : A) {
-                if (path.nodes.size() > i + 1 &&
-                    std::equal(rootPathNodes.begin(), rootPathNodes.end(), path.nodes.begin())) {
-                    
-                    int next_node = path.nodes[i + 1];
-                    forbidden_edges.insert({spurNode, next_node});
+        reverse_nodes.push_back(curr);
+        int eid = prev_edge[curr];
+        reverse_edges.push_back(eid);
+        
+        int parent = prev_node[curr];
+        if (parent != -1) {
+            bool edge_found = false;
+            auto parent_it = graph.adjList.find(parent);
+            if (parent_it != graph.adjList.end()) {
+                for(const auto& e : parent_it->second) {
+                    if (e.id == eid) {
+                        // CRITICAL: Use e.length, not the penalized 'weight' used in Dijkstra
+                        true_length += e.length;
+                        edge_found = true;
+                        break;
+                    }
                 }
             }
-            
-            // Use the unified dijkstra with forbidden_edges set
-            PathData spur_path = dijkstra(spurNode, target, forbidden_edges);
-
-            if (spur_path.length != std::numeric_limits<double>::infinity()) {
-                std::vector<int> total_path_nodes = rootPathNodes;
-                total_path_nodes.insert(total_path_nodes.end(),
-                                        spur_path.nodes.begin() + 1,
-                                        spur_path.nodes.end());
-                
-                double total_length = calculate_path_length(total_path_nodes);
-                std::vector<int> total_edge_ids = calculate_path_edges(total_path_nodes);
-                
-                PathData candidate_path = {total_path_nodes, total_edge_ids, total_length};
-
-                if (!path_list_contains(A, candidate_path) && 
-                    B_nodes.find(candidate_path.nodes) == B_nodes.end()) {
-                    B.push(candidate_path);
-                    B_nodes.insert(candidate_path.nodes);
-                }
+            if (!edge_found) {
+                return {{}, {}, INF}; // Should not happen in valid graph
             }
         }
-
-        if (B.empty()) break;
-
-        PathData next_best = B.top();
-        B.pop();
-        B_nodes.erase(next_best.nodes);
-        A.push_back(next_best);
+        curr = parent;
     }
+    reverse_nodes.push_back(source);
 
-    return A;
+    // Reverse to get correct order (Source -> Target)
+    std::vector<int> path_nodes(reverse_nodes.rbegin(), reverse_nodes.rend());
+    std::vector<int> path_edges(reverse_edges.rbegin(), reverse_edges.rend());
+
+    return {path_nodes, path_edges, true_length};
 }
 
-double Graph::calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const {
-    if (edges1.empty()) {
-        return 0.0;
+// ==========================================
+// 2. Candidate Generation: Iterative Penalty
+// ==========================================
+std::vector<PathData> KShortestPathsHeuristic::iterative_penalty_method(int source, int target, int k) {
+    std::vector<PathData> candidates;
+    std::unordered_map<int, double> penalty_map; 
+    PathHash hasher;
+    std::unordered_set<size_t> seen_hashes;
+
+    // Tuning Parameters [cite: 76]
+    // 1.20 is a gentle penalty allowing slight deviations.
+    const double PENALTY_MULTIPLIER = 1.20; 
+    const int MAX_CANDIDATES = std::max(k * 3, 10); 
+
+    // 1. Find True Shortest Path
+    PathData sp = dijkstra(source, target, penalty_map, {});
+    if (sp.length == std::numeric_limits<double>::infinity()) return {};
+    
+    candidates.push_back(sp);
+    seen_hashes.insert(hasher(sp.nodes));
+
+    // ============================================================
+    // FIXED: Added Convergence Detection to prevent infinite loops
+    // ============================================================
+    int consecutive_duplicates = 0;
+    for (int i = 0; i < MAX_CANDIDATES && consecutive_duplicates < 5; ++i) {
+        // Penalize edges of the LAST found path
+        const PathData& last_path = candidates.back();
+        for (int eid : last_path.edge_id) {
+            double current_p = penalty_map.count(eid) ? penalty_map[eid] : 1.0;
+            penalty_map[eid] = current_p * PENALTY_MULTIPLIER;
+        }
+
+        PathData next_path = dijkstra(source, target, penalty_map, {});
+
+        if (next_path.length == std::numeric_limits<double>::infinity()) break;
+
+        size_t h = hasher(next_path.nodes);
+        if (seen_hashes.find(h) == seen_hashes.end()) {
+            candidates.push_back(next_path);
+            seen_hashes.insert(h);
+            consecutive_duplicates = 0; // Reset counter
+        } else {
+            consecutive_duplicates++;
+            // Aggressive penalty if stuck finding the same path
+            for (int eid : last_path.edge_id) {
+                penalty_map[eid] *= 1.5; 
+            }
+        }
     }
+    return candidates;
+}
+
+// ==========================================
+// 3. Scoring & Selection Logic
+// ==========================================
+double KShortestPathsHeuristic::calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const {
+    if (edges1.empty() || edges2.empty()) return 0.0;
     
     std::unordered_set<int> set2(edges2.begin(), edges2.end());
     int common_edges = 0;
     for (int edge_id : edges1) {
-        if (set2.count(edge_id)) {
-            common_edges++;
-        }
+        if (set2.count(edge_id)) common_edges++;
     }
-    return (common_edges * 100.0) / edges1.size();
+    return (static_cast<double>(common_edges) * 100.0) / edges1.size();
 }
 
-double Graph::calculate_total_penalty(const std::vector<PathData>& current_selection,
-                                      const PathData& candidate, double overlap_threshold,
-                                      double shortest_length) const {
-    double total_penalty = 0;
-
-    std::vector<PathData> temp_selection = current_selection;
-    temp_selection.push_back(candidate);
-
-    for (size_t i = 0; i < temp_selection.size(); i++) {
-        double overlap_penalty = 0;
-
-        for (size_t j = 0; j < temp_selection.size(); j++) {
-            if (i == j) continue;
-
-            double overlap_percentage = calculate_edge_overlap(temp_selection[i].edge_id,
-                                                                 temp_selection[j].edge_id);
-            if (overlap_percentage > overlap_threshold) {
-                overlap_penalty += 1.0;
-            }
-        }
-
-        double distance_penalty = (temp_selection[i].length - shortest_length) / shortest_length / 100.0 + 0.1;
-        total_penalty += overlap_penalty * distance_penalty;
-    }
-    return total_penalty;
-}
-
-std::vector<PathData> Graph::select_paths_with_heuristic(
+std::vector<PathData> KShortestPathsHeuristic::select_paths_with_heuristic(
     const std::vector<PathData>& candidate_paths,
-    int k, double overlap_threshold,
-    double shortest_length) const {
+    int k, double overlap_threshold, double shortest_length) const {
 
     if (candidate_paths.empty()) return {};
-    if (candidate_paths.size() <= (size_t)k) return candidate_paths;
+    if (candidate_paths.size() <= static_cast<size_t>(k)) return candidate_paths;
+
+    size_t n = candidate_paths.size();
+    
+    // Optimization: Precompute overlaps in Upper Triangle
+    std::vector<std::vector<double>> overlap_matrix(n, std::vector<double>(n, 0.0));
+    for(size_t i = 0; i < n; ++i) {
+        for(size_t j = i + 1; j < n; ++j) {
+            double overlap = calculate_edge_overlap(candidate_paths[i].edge_id, candidate_paths[j].edge_id);
+            overlap_matrix[i][j] = overlap;
+            overlap_matrix[j][i] = overlap;
+        }
+    }
 
     std::vector<PathData> selected;
+    std::vector<int> selected_indices;
+    
+    // Step 1: Always include the true Shortest Path (Index 0) [cite: 341]
     selected.push_back(candidate_paths[0]);
+    selected_indices.push_back(0);
 
-    struct CandidateInfo {
-        int index;
-        double dist_penalty;
-        double overlap_count;
-        double current_score;
+    // Step 2: Greedily select remaining k-1 paths
+    while (selected.size() < static_cast<size_t>(k)) {
+        double min_system_penalty = std::numeric_limits<double>::max();
+        int best_idx = -1;
 
-        bool operator<(const CandidateInfo& other) const {
-            if (current_score != other.current_score) {
-                return current_score < other.current_score;
+        for (size_t i = 1; i < n; ++i) {
+            bool already_picked = false;
+            for(int idx : selected_indices) {
+                if(static_cast<int>(i) == idx) { already_picked = true; break; }
             }
-            return index < other.index;
-        }
-    };
+            if(already_picked) continue;
 
-    std::set<CandidateInfo> pq;
-    std::vector<CandidateInfo> candidate_info_lookup(candidate_paths.size());
-
-    const PathData& s0 = selected[0];
-
-    for (size_t j = 1; j < candidate_paths.size(); ++j) {
-        const PathData& candidate = candidate_paths[j];
-        
-        double dist_pen = (candidate.length - shortest_length) / shortest_length / 100.0 + 0.1;
-        double overlap_count = 0;
-        
-        if (calculate_edge_overlap(candidate.edge_id, s0.edge_id) > overlap_threshold) {
-            overlap_count = 1.0;
-        }
-
-        double score = (overlap_count > 0) ? (overlap_count * dist_pen) : dist_pen;
-        
-        CandidateInfo info = {static_cast<int>(j), dist_pen, overlap_count, score};
-        
-        candidate_info_lookup[j] = info;
-        pq.insert(info);
-    }
-
-    for (int i = 1; i < k && !pq.empty(); i++) {
-        auto it_best = pq.begin();
-        int best_index = it_best->index;
-        
-        const PathData& new_selected_path = candidate_paths[best_index];
-        selected.push_back(new_selected_path);
-        
-        pq.erase(it_best);
-        candidate_info_lookup[best_index].index = -1;
-
-        std::vector<CandidateInfo> candidates_to_update;
-        for(const auto& info : pq) {
-            candidates_to_update.push_back(info);
-        }
-        
-        for (const auto& old_info : candidates_to_update) {
-            const PathData& candidate_to_check = candidate_paths[old_info.index];
+            std::vector<int> test_indices = selected_indices;
+            test_indices.push_back(i);
             
-            if (calculate_edge_overlap(candidate_to_check.edge_id, new_selected_path.edge_id) > overlap_threshold) {
-                pq.erase(old_info);
-                
-                CandidateInfo new_info = old_info;
-                new_info.overlap_count += 1.0;
-                new_info.current_score = new_info.overlap_count * new_info.dist_penalty;
-                
-                pq.insert(new_info);
-                candidate_info_lookup[new_info.index] = new_info;
+            double current_total_penalty = 0.0;
+            
+            // Calculate Total Penalty [cite: 348-349]
+            for (int p_idx : test_indices) {
+                // Overlap Penalty [cite: 345]
+                double overlap_count = 0;
+                for (int q_idx : test_indices) {
+                    if (p_idx == q_idx) continue;
+                    if (overlap_matrix[p_idx][q_idx] > overlap_threshold) {
+                        overlap_count += 1.0;
+                    }
+                }
+
+                // Distance Penalty 
+                double len = candidate_paths[p_idx].length;
+                double pct_diff = (len - shortest_length) / shortest_length * 100.0;
+                double dist_penalty = (pct_diff / 100.0) + 0.1;
+
+                // Combined Penalty
+                current_total_penalty += (overlap_count * dist_penalty);
+            }
+
+            if (current_total_penalty < min_system_penalty) {
+                min_system_penalty = current_total_penalty;
+                best_idx = i;
             }
         }
-    }
 
+        if (best_idx != -1) {
+            selected.push_back(candidate_paths[best_idx]);
+            selected_indices.push_back(best_idx);
+        } else {
+            break;
+        }
+    }
     return selected;
 }
 
-
-json Graph::k_shortest_paths_heuristic(const json& query) {
-    int source = query["source"];
-    int destination = query["target"];
-    int k = query["k"];
-
-    double overlap_threshold = 60.0;
-    if (query.contains("overlap_threshold") && query["overlap_threshold"].is_number()) {
-        overlap_threshold = query["overlap_threshold"].get<double>();
-    }
+// ==========================================
+// 4. Main Handler
+// ==========================================
+json KShortestPathsHeuristic::k_shortest_paths_heuristic(const json& query) {
+    int source = query.value("source", -1);
+    int destination = query.value("target", -1);
+    int k = query.value("k", 3);
+    double overlap_threshold = query.value("overlap_threshold", 60.0);
 
     json output;
     output["id"] = query["id"];
     output["paths"] = json::array();
 
-    if (k <= 0) {
-        output["possible"] = false;
+    if (source == -1 || destination == -1 || k <= 0) {
+        output["error"] = "Invalid input parameters";
         return output;
     }
 
-    // Use the unified dijkstra function
-    PathData shortest_path = dijkstra(source, destination, {});
-    if (shortest_path.length == std::numeric_limits<double>::infinity()) {
-        output["possible"] = false;
+    // 1. Generate Candidate Pool
+    std::vector<PathData> candidates = iterative_penalty_method(source, destination, k);
+
+    if (candidates.empty()) {
+        output["error"] = "No paths found between source and target";
         return output;
     }
 
-    int k_candidates = std::max(k * 5, 20); 
-    std::vector<PathData> candidate_paths = yens_algorithm(source, destination, k_candidates);
+    // 2. Select Best Subset
+    double true_shortest_len = candidates[0].length;
+    std::vector<PathData> final_paths = select_paths_with_heuristic(candidates, k, overlap_threshold, true_shortest_len);
 
-    if (candidate_paths.empty()) {
-        output["possible"] = false;
-        return output;
-    }
-    std::vector<PathData> selected_paths = select_paths_with_heuristic(
-        candidate_paths, k, overlap_threshold, shortest_path.length
-    );
-
-    for (const auto& p : selected_paths) {
+    // 3. Format Output JSON [cite: 330-339]
+    for (const auto& p : final_paths) {
         output["paths"].push_back({
             {"path", p.nodes},
-            {"length", std::round(p.length * 1000.0) / 1000.0}
+            {"length", std::round(p.length * 1000.0) / 1000.0} // Round to 3 decimal places
         });
     }
-    output["possible"] = !selected_paths.empty();
+
     return output;
+}
+
+// ==========================================
+// 5. Graph Wrapper (Linker Fix)
+// ==========================================
+json Graph::k_shortest_paths_heuristic(const json& query) {
+    KShortestPathsHeuristic solver(*this);
+    return solver.k_shortest_paths_heuristic(query);
 }

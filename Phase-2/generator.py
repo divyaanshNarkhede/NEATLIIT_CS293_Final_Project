@@ -1,186 +1,217 @@
 import json
-import time
-import os
+import random
 import math
-import networkx as nx
+import os
 
-# ---------------------------
-# File paths
-# ---------------------------
-INPUT_DIR = "inputs"
-OUTPUT_DIR = "outputs"
+# ================= CONFIGURATION =================
+NUM_NODES = 50000          # Number of nodes
+AVG_DEGREE = 4             # Average edges per node (Road networks usually ~3-4)
+NUM_QUERIES = 100          # Total query events
+APPROX_BATCH_SIZE = 10     # Number of sub-queries inside one approx_shortest_path event
 
-GRAPH_FILE = os.path.join(INPUT_DIR, "graph.json")
-QUERY_FILE = os.path.join(INPUT_DIR, "queries.json")
-OUTPUT_FILE = os.path.join(OUTPUT_DIR, "expected_phase2_output.json")
+# Ensure output directory exists
+OUTPUT_DIR = "./inputs"
+if not os.path.exists(OUTPUT_DIR):
+    os.makedirs(OUTPUT_DIR)
 
-os.makedirs(OUTPUT_DIR, exist_ok=True)
+OUTPUT_GRAPH_FILE = os.path.join(OUTPUT_DIR, "graph.json")
+OUTPUT_QUERY_FILE = os.path.join(OUTPUT_DIR, "queries.json")
 
-# ---------------------------
-# Load files
-# ---------------------------
-with open(GRAPH_FILE, "r") as f:
-    graph_data = json.load(f)
+# Constants for Mumbai-like coordinates (from your sample)
+BASE_LAT = 19.0760
+BASE_LON = 72.8777
+AREA_SPREAD = 0.2  # Degrees (~20km spread)
 
-with open(QUERY_FILE, "r") as f:
-    query_data = json.load(f)
+POI_TYPES = ["restaurant", "hospital", "pharmacy", "hotel", "petrol station", "atm"]
+ROAD_TYPES = ["primary", "secondary", "tertiary", "local", "expressway"]
 
-# ---------------------------
-# Build NetworkX Graph
-# ---------------------------
-G = nx.DiGraph()
+# ================= HELPER FUNCTIONS =================
 
-for edge in graph_data["edges"]:
-    u, v = edge["u"], edge["v"]
-    length = edge.get("length", 1.0)
-    G.add_edge(u, v, id=edge["id"], length=length)
-    if not edge.get("oneway", False):
-        G.add_edge(v, u, id=edge["id"], length=length)
+def calculate_distance(lat1, lon1, lat2, lon2):
+    # Approximate Euclidean distance for local areas (sufficient for graph generation)
+    # 1 degree lat ~ 111km. 
+    dlat = (lat2 - lat1) * 111000
+    dlon = (lon2 - lon1) * 111000 * math.cos(math.radians((lat1 + lat2) / 2))
+    return math.sqrt(dlat*dlat + dlon*dlon)
 
-print(f"✅ Graph loaded: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges")
-
-# ---------------------------
-# Heuristic Function (for A*)
-# ---------------------------
-def heuristic(u, v):
-    # If nodes have coordinates, use Euclidean heuristic
-    udata = G.nodes[u]
-    vdata = G.nodes[v]
-    if "x" in udata and "y" in udata and "x" in vdata and "y" in vdata:
-        dx = udata["x"] - vdata["x"]
-        dy = udata["y"] - vdata["y"]
-        return math.sqrt(dx * dx + dy * dy)
-    # Otherwise, use a constant small heuristic to guide A*
-    return 1.0
-
-# ---------------------------
-# K Shortest Paths (Yen)
-# ---------------------------
-def k_shortest_paths_yen(G, source, target, k, weight="length"):
-    if not nx.has_path(G, source, target):
-        return []
-    paths = []
-    try:
-        for path in nx.shortest_simple_paths(G, source, target, weight=weight):
-            length = sum(G[path[i]][path[i + 1]][weight] for i in range(len(path) - 1))
-            paths.append({"path": path, "length": round(length, 3)})
-            if len(paths) >= k:
-                break
-    except nx.NetworkXNoPath:
-        return []
-    return paths
-
-# ---------------------------
-# Heuristic K Shortest Paths
-# ---------------------------
-def k_shortest_paths_heuristic(G, source, target, k, overlap_threshold=60.0):
-    """
-    Finds approximate k-shortest paths using A* as a heuristic guide.
-    This reduces path overlap by skipping similar routes beyond overlap_threshold%.
-    """
-    if not nx.has_path(G, source, target):
-        return []
-
-    # First shortest path using A*
-    try:
-        path = nx.astar_path(G, source, target, heuristic=heuristic, weight="length")
-        base_len = sum(G[path[i]][path[i + 1]]["length"] for i in range(len(path) - 1))
-    except nx.NetworkXNoPath:
-        return []
-
-    paths = [{"path": path, "length": round(base_len, 3)}]
-    seen_edges = set((path[i], path[i + 1]) for i in range(len(path) - 1))
-
-    # Generate alternate paths
-    for _ in range(1, k):
-        modified_G = G.copy()
-        # Slightly penalize edges in previous paths to encourage exploration
-        for u, v in seen_edges:
-            if modified_G.has_edge(u, v):
-                modified_G[u][v]["length"] *= 1.05  # 5% penalty for overlap
-        try:
-            path = nx.astar_path(modified_G, source, target, heuristic=heuristic, weight="length")
-            length = sum(modified_G[path[i]][path[i + 1]]["length"] for i in range(len(path) - 1))
-            paths.append({"path": path, "length": round(length, 3)})
-            for i in range(len(path) - 1):
-                seen_edges.add((path[i], path[i + 1]))
-        except nx.NetworkXNoPath:
-            break
-    return paths
-
-# ---------------------------
-# Approximate Shortest Paths
-# ---------------------------
-def approx_shortest_paths(G, queries, time_budget_ms, acceptable_error_pct):
-    start_t = time.time()
-    results = []
-    for q in queries:
-        src, dst = q["source"], q["target"]
-        if not nx.has_path(G, src, dst):
-            continue
-        try:
-            dist = nx.shortest_path_length(G, src, dst, weight="length")
-        except nx.NetworkXNoPath:
-            continue
-        results.append({
-            "source": src,
-            "target": dst,
-            "approx_shortest_distance": round(dist, 3)
+def generate_nodes(n):
+    nodes = []
+    print(f"Generating {n} nodes...")
+    for i in range(n):
+        lat = BASE_LAT + random.uniform(-AREA_SPREAD, AREA_SPREAD)
+        lon = BASE_LON + random.uniform(-AREA_SPREAD, AREA_SPREAD)
+        
+        # Randomly assign POIs
+        node_pois = []
+        if random.random() < 0.3: # 30% chance a node has POIs
+            k = random.randint(1, 2)
+            node_pois = random.sample(POI_TYPES, k)
+            
+        nodes.append({
+            "id": i,
+            "lat": lat,
+            "lon": lon,
+            "pois": node_pois
         })
-        elapsed = (time.time() - start_t) * 1000
-        if elapsed > time_budget_ms:
-            print(f"⏳ Time budget exceeded ({elapsed:.1f} ms > {time_budget_ms} ms). Stopping early.")
-            break
-    return results
+    return nodes
 
-# ---------------------------
-# Process queries
-# ---------------------------
-outputs = []
-for event in query_data["events"]:
-    qtype = event["type"]
-    qid = event["id"]
-    start_q = time.time()
+def generate_edges(nodes, avg_degree):
+    edges = []
+    edge_id_counter = 0
+    n = len(nodes)
+    
+    print(f"Generating edges (Targeting ~{n * avg_degree} edges)...")
+    
+    # Optimization: To avoid O(N^2) distance checks, sort by Latitude 
+    # and only check a window of neighbors.
+    sorted_nodes = sorted(nodes, key=lambda x: x["lat"])
+    
+    window_size = int(math.sqrt(n)) * 2 # Heuristic window size
+    
+    for i in range(n):
+        u = sorted_nodes[i]
+        
+        # Look at a window of nodes around the current one in the sorted list
+        start_idx = max(0, i - window_size)
+        end_idx = min(n, i + window_size)
+        
+        candidates = []
+        for j in range(start_idx, end_idx):
+            if i == j: continue
+            v = sorted_nodes[j]
+            
+            # Quick longitude check to filter obviously far nodes
+            if abs(u["lon"] - v["lon"]) > (AREA_SPREAD / 10): 
+                continue
+                
+            dist = calculate_distance(u["lat"], u["lon"], v["lat"], v["lon"])
+            candidates.append((dist, v["id"]))
+            
+        # Connect to the closest 'degree' neighbors
+        candidates.sort() # Sort by distance
+        
+        # Randomize degree slightly to make it organic (2 to 6 edges)
+        degree = random.randint(2, 6)
+        
+        for k in range(min(len(candidates), degree)):
+            dist, v_id = candidates[k]
+            
+            # Add some randomness to speed
+            road_type = random.choice(ROAD_TYPES)
+            base_speed = {
+                "expressway": 100, "primary": 60, "secondary": 40, 
+                "tertiary": 30, "local": 20
+            }[road_type]
+            
+            speed = base_speed * random.uniform(0.8, 1.2) # km/h
+            speed_mps = speed * (5/18)
+            
+            avg_time = dist / speed_mps
+            
+            edges.append({
+                "id": edge_id_counter,
+                "u": u["id"],
+                "v": v_id,
+                "length": round(dist, 2),
+                "average_time": round(avg_time, 2),
+                "oneway": random.choice([True, False]),
+                "road_type": road_type
+            })
+            edge_id_counter += 1
+            
+    print(f"Generated {len(edges)} edges.")
+    return edges
 
-    if qtype == "k_shortest_paths":
-        paths = k_shortest_paths_yen(G, event["source"], event["target"], event["k"])
-        result = {"id": qid, "paths": paths}
+def generate_queries(num_queries, num_nodes):
+    queries = []
+    print(f"Generating {num_queries} queries...")
+    
+    event_types = ["k_shortest_paths", "k_shortest_paths_heuristic", "approx_shortest_path"]
+    
+    for i in range(num_queries):
+        q_type = random.choice(event_types)
+        
+        if q_type == "approx_shortest_path":
+            # Batch query
+            sub_queries = []
+            for _ in range(APPROX_BATCH_SIZE):
+                s = random.randint(0, num_nodes - 1)
+                t = random.randint(0, num_nodes - 1)
+                while s == t: t = random.randint(0, num_nodes - 1)
+                sub_queries.append({"source": s, "target": t})
+            
+            queries.append({
+                "type": "approx_shortest_path",
+                "id": i,
+                "queries": sub_queries,
+                "time_budget_ms": 100, # Generous budget for large graphs
+                "acceptable_error_pct": 15.0
+            })
+            
+        elif q_type == "k_shortest_paths_heuristic":
+            s = random.randint(0, num_nodes - 1)
+            t = random.randint(0, num_nodes - 1)
+            while s == t: t = random.randint(0, num_nodes - 1)
+            
+            queries.append({
+                "type": "k_shortest_paths_heuristic",
+                "id": i,
+                "source": s,
+                "target": t,
+                "k": random.randint(3, 10),
+                "overlap_threshold": random.choice([40, 50, 60, 70])
+            })
+            
+        else: # k_shortest_paths
+            s = random.randint(0, num_nodes - 1)
+            t = random.randint(0, num_nodes - 1)
+            while s == t: t = random.randint(0, num_nodes - 1)
+            
+            queries.append({
+                "type": "k_shortest_paths",
+                "id": i,
+                "source": s,
+                "target": t,
+                "k": random.randint(3, 10),
+                "mode": "distance"
+            })
+            
+    return queries
 
-    elif qtype == "k_shortest_paths_heuristic":
-        paths = k_shortest_paths_heuristic(
-            G,
-            event["source"],
-            event["target"],
-            event["k"],
-            event.get("overlap_threshold", 60.0)
-        )
-        result = {"id": qid, "paths": paths}
+# ================= MAIN EXECUTION =================
 
-    elif qtype == "approx_shortest_path":
-        distances = approx_shortest_paths(
-            G,
-            event["queries"],
-            event["time_budget_ms"],
-            event["acceptable_error_pct"]
-        )
-        result = {"id": qid, "distances": distances}
-    else:
-        print(f"⚠️ Unknown query type: {qtype}")
-        continue
+def main():
+    # 1. Generate Graph
+    nodes = generate_nodes(NUM_NODES)
+    edges = generate_edges(nodes, AVG_DEGREE)
+    
+    graph_data = {
+        "meta": {
+            "id": f"large_graph_{NUM_NODES}_nodes",
+            "nodes": NUM_NODES,
+            "description": "Auto-generated large scale test graph"
+        },
+        "nodes": nodes,
+        "edges": edges
+    }
+    
+    with open(OUTPUT_GRAPH_FILE, 'w', encoding='utf-8') as f:
+        json.dump(graph_data, f, indent=2)
+    print(f"Graph saved to {OUTPUT_GRAPH_FILE}")
 
-    result["processing_time_ms"] = round((time.time() - start_q) * 1000, 3)
-    outputs.append(result)
-    print(f"✅ Processed query id={qid} type={qtype} in {result['processing_time_ms']} ms")
+    # 2. Generate Queries
+    events = generate_queries(NUM_QUERIES, NUM_NODES)
+    
+    query_data = {
+        "meta": {
+            "id": f"large_queries_{NUM_QUERIES}"
+        },
+        "events": events
+    }
+    
+    with open(OUTPUT_QUERY_FILE, 'w', encoding='utf-8') as f:
+        json.dump(query_data, f, indent=2)
+    print(f"Queries saved to {OUTPUT_QUERY_FILE}")
 
-# ---------------------------
-# Write output file
-# ---------------------------
-final_output = {
-    "meta": query_data["meta"],
-    "results": outputs
-}
-
-with open(OUTPUT_FILE, "w") as f:
-    json.dump(final_output, f, indent=2)
-
-print(f"\n🎯 Expected Phase 2 output written to: {OUTPUT_FILE}")
+if __name__ == "__main__":
+    main()
