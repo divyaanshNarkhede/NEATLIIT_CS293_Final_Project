@@ -1,6 +1,6 @@
 CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -O2
-SRC := Graph.cpp phase2.cpp main.cpp
+SRC := Graph.cpp main.cpp
 OBJ := $(SRC:.cpp=.o)
 TARGET := graph_runner
 
