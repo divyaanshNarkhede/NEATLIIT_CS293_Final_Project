@@ -2,7 +2,7 @@ CXX := g++
 CXXFLAGS := -std=c++17 -Wall -Wextra -pedantic -O2
 INCLUDES := -I.
 
-SRC := phase2.cpp main.cpp KShortestpaths.cpp
+SRC := main.cpp KShortestPathHeuristic.cpp KShortestpaths.cpp ApproxShortestPath.cpp
 
 OBJ := $(SRC:.cpp=.o)
 TARGET := phase2
@@ -14,13 +14,16 @@ all: $(TARGET)
 $(TARGET): $(OBJ)
 	$(CXX) $(CXXFLAGS) $(INCLUDES) $(OBJ) -o $@
 
-phase2.o: phase2.cpp Graph.hpp json.hpp
-	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
-
 main.o: main.cpp Graph.hpp json.hpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
+KShortestPathHeuristic.o: KShortestPathHeuristic.cpp Graph.hpp json.hpp
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+
 KShortestpaths.o: KShortestpaths.cpp Graph.hpp json.hpp
+	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
+
+ApproxShortestPath.o: ApproxShortestPath.cpp Graph.hpp json.hpp
 	$(CXX) $(CXXFLAGS) $(INCLUDES) -c $< -o $@
 
 check: all

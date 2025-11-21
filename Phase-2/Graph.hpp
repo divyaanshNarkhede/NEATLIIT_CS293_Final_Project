@@ -69,16 +69,11 @@ class Graph{
         double calculate_total_penalty(const std::vector<PathData>& current_selection,const PathData& candidate, double overlap_threshold,double shortest_length) const;
         std::vector<PathData> select_paths_with_heuristic(const std::vector<PathData>& candidate_paths,int k, double overlap_threshold,double shortest_length) const;
         //key is the id of the source node and the value is the vector of the outgoing edges from the starting node
-        std::vector<double> run_landmark_dijkstra(int start_node, bool reverse = false) const;
-        void select_landmarks(int k = 20);
-        double alt_heuristic(int u, int t) const;
-        double euclidean_dist(int node_id_a, int node_id_b) const;
-
+    
     public:
         Graph(const json& graphdata);
         json k_shortest_paths_heuristic(const json& query);
-        json approx_shortest_path(const json& query);
-        void preprocess();
+       
 };
 
 class KShortestpaths{
