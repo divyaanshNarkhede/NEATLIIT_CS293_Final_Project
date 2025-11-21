@@ -6,22 +6,22 @@
     {
       "distances": [
         {
-          "approx_shortest_distance": 3355.4731734844718,
+          "approx_shortest_distance": 3301.599289039541,
           "source": 89,
           "target": 165
         },
         {
-          "approx_shortest_distance": 4386.519468776034,
+          "approx_shortest_distance": 4537.031048954481,
           "source": 132,
           "target": 14
         },
         {
-          "approx_shortest_distance": 5309.904773403501,
+          "approx_shortest_distance": 5823.238317145124,
           "source": 55,
           "target": 66
         },
         {
-          "approx_shortest_distance": 4703.575273212856,
+          "approx_shortest_distance": 4477.6096845480815,
           "source": 105,
           "target": 173
         }
@@ -83,27 +83,27 @@
     {
       "distances": [
         {
-          "approx_shortest_distance": 5649.509135863075,
+          "approx_shortest_distance": 3620.0014014696853,
           "source": 173,
           "target": 198
         },
         {
-          "approx_shortest_distance": 6522.888374230366,
+          "approx_shortest_distance": 3813.910118461673,
           "source": 4,
           "target": 47
         },
         {
-          "approx_shortest_distance": 3891.752219808419,
+          "approx_shortest_distance": 5227.137579222869,
           "source": 111,
           "target": 183
         },
         {
-          "approx_shortest_distance": 1294.868082887227,
+          "approx_shortest_distance": 3496.1360460970654,
           "source": 38,
           "target": 57
         },
         {
-          "approx_shortest_distance": 4082.990762167604,
+          "approx_shortest_distance": 2466.83869672235,
           "source": 5,
           "target": 23
         }
@@ -616,27 +616,27 @@
     {
       "distances": [
         {
-          "approx_shortest_distance": 3459.0060712970767,
+          "approx_shortest_distance": 4773.839901123061,
           "source": 110,
           "target": 133
         },
         {
-          "approx_shortest_distance": 1604.7103814410805,
+          "approx_shortest_distance": 3427.7683292498423,
           "source": 87,
           "target": 38
         },
         {
-          "approx_shortest_distance": 6825.3374321860565,
+          "approx_shortest_distance": 4152.131888440632,
           "source": 168,
           "target": 103
         },
         {
-          "approx_shortest_distance": 5798.57166035162,
+          "approx_shortest_distance": 3005.278290041581,
           "source": 117,
           "target": 134
         },
         {
-          "approx_shortest_distance": 3217.47644898671,
+          "approx_shortest_distance": 2441.114915020149,
           "source": 47,
           "target": 3
         }
