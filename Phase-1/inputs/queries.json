@@ -1,169 +1,481 @@
 {
   "meta": {
-    "description": "Large Phase 1 Query Set"
+    "id": "qset_phase1"
   },
   "events": [
     {
-      "id": 0,
       "type": "shortest_path",
-      "source": 61,
-      "target": 131,
-      "mode": "distance"
-    },
-    {
       "id": 1,
-      "type": "shortest_path",
-      "source": 161,
-      "target": 143,
-      "mode": "distance"
+      "source": 2161,
+      "target": 8206,
+      "mode": "time"
     },
     {
+      "type": "shortest_path",
       "id": 2,
-      "type": "shortest_path",
-      "source": 66,
-      "target": 120,
-      "mode": "distance"
+      "source": 2290,
+      "target": 6407,
+      "mode": "time",
+      "constraints": {
+        "forbidden_nodes": [
+          1948,
+          6495,
+          1020
+        ]
+      }
     },
     {
+      "type": "shortest_path",
       "id": 3,
-      "type": "shortest_path",
-      "source": 40,
-      "target": 91,
-      "mode": "distance"
+      "source": 5242,
+      "target": 2424,
+      "mode": "time"
     },
     {
+      "type": "knn",
       "id": 4,
-      "type": "shortest_path",
-      "source": 163,
-      "target": 136,
-      "mode": "time"
-    },
-    {
-      "id": 5,
-      "type": "shortest_path",
-      "source": 79,
-      "target": 191,
-      "mode": "distance"
-    },
-    {
-      "id": 6,
-      "type": "shortest_path",
-      "source": 150,
-      "target": 146,
-      "mode": "time"
-    },
-    {
-      "id": 7,
-      "type": "shortest_path",
-      "source": 140,
-      "target": 123,
-      "mode": "time"
-    },
-    {
-      "id": 8,
-      "type": "shortest_path",
-      "source": 97,
-      "target": 171,
-      "mode": "distance"
-    },
-    {
-      "id": 9,
-      "type": "shortest_path",
-      "source": 134,
-      "target": 137,
-      "mode": "time"
-    },
-    {
-      "id": 10,
-      "type": "knn",
-      "poi": "school",
-      "k": 3,
-      "metric": "euclidean",
-      "query_point": {
-        "lat": 21.112623,
-        "lon": 89.13237
-      }
-    },
-    {
-      "id": 11,
-      "type": "knn",
-      "poi": "school",
-      "k": 8,
-      "metric": "shortest_path",
-      "query_point": {
-        "lat": -2.267566,
-        "lon": -160.812332
-      }
-    },
-    {
-      "id": 12,
-      "type": "knn",
-      "poi": "hospital",
-      "k": 5,
-      "metric": "shortest_path",
-      "query_point": {
-        "lat": -11.620858,
-        "lon": -101.580475
-      }
-    },
-    {
-      "id": 13,
-      "type": "knn",
       "poi": "restaurant",
-      "k": 7,
-      "metric": "shortest_path",
       "query_point": {
-        "lat": -26.543577,
-        "lon": -169.740929
+        "lat": 19.107007,
+        "lon": 72.862119
+      },
+      "k": 2,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 5,
+      "source": 8260,
+      "target": 9307,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_road_types": [
+          "tertiary"
+        ]
       }
     },
     {
-      "id": 14,
+      "type": "modify_edge",
+      "id": 6,
+      "edge_id": 34077,
+      "patch": {
+        "length": 220.44,
+        "average_time": 38.74
+      }
+    },
+    {
       "type": "knn",
-      "poi": "mall",
-      "k": 8,
-      "metric": "euclidean",
+      "id": 7,
+      "poi": "petrol station",
       "query_point": {
-        "lat": 36.077249,
-        "lon": -126.390993
+        "lat": 19.069125,
+        "lon": 72.908107
+      },
+      "k": 5,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "knn",
+      "id": 8,
+      "poi": "petrol station",
+      "query_point": {
+        "lat": 19.117819,
+        "lon": 72.870573
+      },
+      "k": 1,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 9,
+      "source": 2003,
+      "target": 3022,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 10,
+      "source": 9175,
+      "target": 6530,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          2255,
+          4456,
+          581
+        ]
       }
     },
     {
+      "type": "knn",
+      "id": 11,
+      "poi": "restaurant",
+      "query_point": {
+        "lat": 19.064052,
+        "lon": 72.880581
+      },
+      "k": 3,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "knn",
+      "id": 12,
+      "poi": "pharmacy",
+      "query_point": {
+        "lat": 19.092933,
+        "lon": 72.917756
+      },
+      "k": 5,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 13,
+      "source": 1255,
+      "target": 1433,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 14,
+      "source": 6879,
+      "target": 1422,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          9871,
+          8583,
+          9136
+        ]
+      }
+    },
+    {
+      "type": "remove_edge",
       "id": 15,
-      "type": "modify_edge",
-      "edge_id": 336,
-      "patch": {
-        "length": 2893.27,
-        "average_time": 668.55
-      }
+      "edge_id": 31087
     },
     {
+      "type": "shortest_path",
       "id": 16,
-      "type": "modify_edge",
-      "edge_id": 68,
-      "patch": {
-        "length": 2677.78,
-        "average_time": 522.34
-      }
+      "source": 6138,
+      "target": 6848,
+      "mode": "time"
     },
     {
+      "type": "shortest_path",
       "id": 17,
-      "type": "remove_edge",
-      "edge_id": 413
+      "source": 3806,
+      "target": 3585,
+      "mode": "time"
     },
     {
+      "type": "shortest_path",
       "id": 18,
-      "type": "remove_edge",
-      "edge_id": 132
+      "source": 9819,
+      "target": 4891,
+      "mode": "distance"
     },
     {
+      "type": "shortest_path",
       "id": 19,
-      "type": "modify_edge",
-      "edge_id": 181,
-      "patch": {
-        "length": 3886.87,
-        "average_time": 267.65
+      "source": 1841,
+      "target": 8394,
+      "mode": "time",
+      "constraints": {
+        "forbidden_nodes": [
+          5923,
+          4274,
+          9145
+        ]
       }
+    },
+    {
+      "type": "shortest_path",
+      "id": 20,
+      "source": 3703,
+      "target": 2478,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 21,
+      "source": 1514,
+      "target": 4031,
+      "mode": "distance"
+    },
+    {
+      "type": "modify_edge",
+      "id": 22,
+      "edge_id": 11657,
+      "patch": {
+        "length": 215.38,
+        "average_time": 25.13
+      }
+    },
+    {
+      "type": "remove_edge",
+      "id": 23,
+      "edge_id": 24475
+    },
+    {
+      "type": "shortest_path",
+      "id": 24,
+      "source": 6257,
+      "target": 6528,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 25,
+      "source": 1885,
+      "target": 1141,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_nodes": [
+          6834,
+          1724,
+          9156
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 26,
+      "source": 9151,
+      "target": 72,
+      "mode": "distance"
+    },
+    {
+      "type": "knn",
+      "id": 27,
+      "poi": "hospital",
+      "query_point": {
+        "lat": 19.039673,
+        "lon": 72.918511
+      },
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "modify_edge",
+      "id": 28,
+      "edge_id": 14805,
+      "patch": {
+        "length": 158.76,
+        "average_time": 26.27
+      }
+    },
+    {
+      "type": "modify_edge",
+      "id": 29,
+      "edge_id": 26480,
+      "patch": {
+        "length": 351.23,
+        "average_time": 27.21
+      }
+    },
+    {
+      "type": "knn",
+      "id": 30,
+      "poi": "pharmacy",
+      "query_point": {
+        "lat": 19.06395,
+        "lon": 72.821816
+      },
+      "k": 1,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 31,
+      "source": 1989,
+      "target": 5248,
+      "mode": "time"
+    },
+    {
+      "type": "modify_edge",
+      "id": 32,
+      "edge_id": 43565,
+      "patch": {
+        "length": 87.05,
+        "average_time": 58.51
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 33,
+      "source": 7178,
+      "target": 6778,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 34,
+      "source": 9115,
+      "target": 8519,
+      "mode": "time",
+      "constraints": {
+        "forbidden_nodes": [
+          2005,
+          2114,
+          7276
+        ]
+      }
+    },
+    {
+      "type": "knn",
+      "id": 35,
+      "poi": "hospital",
+      "query_point": {
+        "lat": 19.094399,
+        "lon": 72.872767
+      },
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "knn",
+      "id": 36,
+      "poi": "hospital",
+      "query_point": {
+        "lat": 19.020912,
+        "lon": 72.909415
+      },
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "knn",
+      "id": 37,
+      "poi": "atm",
+      "query_point": {
+        "lat": 19.058447,
+        "lon": 72.897168
+      },
+      "k": 4,
+      "metric": "euclidean"
+    },
+    {
+      "type": "knn",
+      "id": 38,
+      "poi": "hotel",
+      "query_point": {
+        "lat": 19.030192,
+        "lon": 72.875858
+      },
+      "k": 2,
+      "metric": "euclidean"
+    },
+    {
+      "type": "modify_edge",
+      "id": 39,
+      "edge_id": 39181,
+      "patch": {
+        "length": 117.82,
+        "average_time": 55.98
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 40,
+      "source": 4067,
+      "target": 3368,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 41,
+      "source": 7921,
+      "target": 7345,
+      "mode": "distance"
+    },
+    {
+      "type": "shortest_path",
+      "id": 42,
+      "source": 4308,
+      "target": 4322,
+      "mode": "time"
+    },
+    {
+      "type": "modify_edge",
+      "id": 43,
+      "edge_id": 41711,
+      "patch": {
+        "length": 309.52,
+        "average_time": 30.53
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 44,
+      "source": 2201,
+      "target": 7473,
+      "mode": "distance",
+      "constraints": {
+        "forbidden_road_types": [
+          "tertiary"
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 45,
+      "source": 2611,
+      "target": 2818,
+      "mode": "time",
+      "constraints": {
+        "forbidden_nodes": [
+          1731,
+          1035,
+          9640
+        ],
+        "forbidden_road_types": [
+          "tertiary"
+        ]
+      }
+    },
+    {
+      "type": "shortest_path",
+      "id": 46,
+      "source": 4160,
+      "target": 9635,
+      "mode": "time"
+    },
+    {
+      "type": "shortest_path",
+      "id": 47,
+      "source": 9399,
+      "target": 2272,
+      "mode": "time"
+    },
+    {
+      "type": "knn",
+      "id": 48,
+      "poi": "pharmacy",
+      "query_point": {
+        "lat": 19.042147,
+        "lon": 72.846196
+      },
+      "k": 5,
+      "metric": "euclidean"
+    },
+    {
+      "type": "knn",
+      "id": 49,
+      "poi": "petrol station",
+      "query_point": {
+        "lat": 19.090496,
+        "lon": 72.884752
+      },
+      "k": 3,
+      "metric": "shortest_path"
+    },
+    {
+      "type": "shortest_path",
+      "id": 50,
+      "source": 5814,
+      "target": 9445,
+      "mode": "distance"
     }
   ]
 }

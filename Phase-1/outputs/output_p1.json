@@ -1,0 +1,651 @@
+{
+    "meta": {
+        "id": "qset_phase1"
+    },
+    "results": [
+        {
+            "id": 1,
+            "minimum_time": 2199.7498111198065,
+            "path": [
+                2161,
+                7853,
+                273,
+                4729,
+                74,
+                5050,
+                834,
+                5479,
+                7679,
+                8206
+            ],
+            "possible": true,
+            "processing_time": 14.858317
+        },
+        {
+            "id": 2,
+            "minimum_time": 1499.7562847165254,
+            "path": [
+                2290,
+                3044,
+                3537,
+                5022,
+                6671,
+                8724,
+                3450,
+                882,
+                3358,
+                6407
+            ],
+            "possible": true,
+            "processing_time": 13.402377
+        },
+        {
+            "id": 3,
+            "minimum_time": 1320.0677893608765,
+            "path": [
+                5242,
+                981,
+                2889,
+                3685,
+                7876,
+                81,
+                7836,
+                9503,
+                2424
+            ],
+            "possible": true,
+            "processing_time": 6.380529
+        },
+        {
+            "id": 4,
+            "nodes": [
+                2255,
+                8778
+            ],
+            "processing_time": 14.003969
+        },
+        {
+            "id": 5,
+            "minimum_distance": 29223.14,
+            "path": [
+                8260,
+                9821,
+                9153,
+                2713,
+                1870,
+                6490,
+                5103,
+                3204,
+                9307
+            ],
+            "possible": true,
+            "processing_time": 9.262855
+        },
+        {
+            "done": true,
+            "id": 6,
+            "processing_time": 0.005239,
+            "type": "modify_edge"
+        },
+        {
+            "id": 7,
+            "nodes": [
+                4034,
+                1675,
+                1147,
+                1884,
+                6092
+            ],
+            "processing_time": 14.535178
+        },
+        {
+            "id": 8,
+            "nodes": [
+                302
+            ],
+            "processing_time": 14.483642
+        },
+        {
+            "id": 9,
+            "minimum_time": 1488.3566882331534,
+            "path": [
+                2003,
+                2960,
+                6075,
+                2462,
+                1519,
+                9547,
+                5498,
+                9346,
+                2609,
+                2331,
+                3022
+            ],
+            "possible": true,
+            "processing_time": 12.369062
+        },
+        {
+            "id": 10,
+            "minimum_distance": 27665.32,
+            "path": [
+                9175,
+                9965,
+                1245,
+                3424,
+                9928,
+                4760,
+                5240,
+                140,
+                6530
+            ],
+            "possible": true,
+            "processing_time": 5.273837
+        },
+        {
+            "id": 11,
+            "nodes": [
+                4278,
+                7838,
+                7716
+            ],
+            "processing_time": 14.109698
+        },
+        {
+            "id": 12,
+            "nodes": [
+                5463,
+                7632,
+                7866,
+                523,
+                8699
+            ],
+            "processing_time": 14.271622
+        },
+        {
+            "id": 13,
+            "minimum_time": 1569.549580183306,
+            "path": [
+                1255,
+                1136,
+                5660,
+                9855,
+                4960,
+                700,
+                537,
+                8245,
+                1298,
+                1433
+            ],
+            "possible": true,
+            "processing_time": 11.825268
+        },
+        {
+            "id": 14,
+            "minimum_distance": 16973.36,
+            "path": [
+                6879,
+                8229,
+                3559,
+                7287,
+                9216,
+                6596,
+                1422
+            ],
+            "possible": true,
+            "processing_time": 2.238113
+        },
+        {
+            "done": true,
+            "id": 15,
+            "processing_time": 0.002755,
+            "type": "remove_edge"
+        },
+        {
+            "id": 16,
+            "minimum_time": 1583.6386389845245,
+            "path": [
+                6138,
+                4233,
+                7862,
+                6862,
+                4196,
+                4565,
+                9327,
+                6125,
+                707,
+                6848
+            ],
+            "possible": true,
+            "processing_time": 11.030622
+        },
+        {
+            "id": 17,
+            "minimum_time": 1431.8309295700753,
+            "path": [
+                3806,
+                1513,
+                3567,
+                6395,
+                2084,
+                2646,
+                2318,
+                5345,
+                3585
+            ],
+            "possible": true,
+            "processing_time": 13.023343
+        },
+        {
+            "id": 18,
+            "minimum_distance": 23633.34,
+            "path": [
+                9819,
+                5097,
+                7757,
+                9427,
+                5631,
+                7278,
+                8153,
+                2586,
+                4891
+            ],
+            "possible": true,
+            "processing_time": 1.14213
+        },
+        {
+            "id": 19,
+            "minimum_time": 1374.4092680920646,
+            "path": [
+                1841,
+                1031,
+                1032,
+                9575,
+                6056,
+                3158,
+                2060,
+                2197,
+                4100,
+                7022,
+                3872,
+                7455,
+                8394
+            ],
+            "possible": true,
+            "processing_time": 7.961455
+        },
+        {
+            "id": 20,
+            "minimum_time": 1619.3218896413541,
+            "path": [
+                3703,
+                9817,
+                7583,
+                419,
+                2638,
+                7366,
+                7415,
+                2478
+            ],
+            "possible": true,
+            "processing_time": 9.348205
+        },
+        {
+            "id": 21,
+            "minimum_distance": 18197.17,
+            "path": [
+                1514,
+                7819,
+                1672,
+                3734,
+                6542,
+                4031
+            ],
+            "possible": true,
+            "processing_time": 1.537364
+        },
+        {
+            "done": true,
+            "id": 22,
+            "processing_time": 0.003346,
+            "type": "modify_edge"
+        },
+        {
+            "done": true,
+            "id": 23,
+            "processing_time": 0.001363,
+            "type": "remove_edge"
+        },
+        {
+            "id": 24,
+            "minimum_distance": 23491.36,
+            "path": [
+                6257,
+                5358,
+                3505,
+                6037,
+                1277,
+                2929,
+                8169,
+                983,
+                3120,
+                6528
+            ],
+            "possible": true,
+            "processing_time": 12.684866
+        },
+        {
+            "id": 25,
+            "minimum_distance": 27961.140000000003,
+            "path": [
+                1885,
+                7115,
+                221,
+                4439,
+                8077,
+                3111,
+                9213,
+                8080,
+                837,
+                1141
+            ],
+            "possible": true,
+            "processing_time": 12.114403
+        },
+        {
+            "id": 26,
+            "minimum_distance": 22351.039999999997,
+            "path": [
+                9151,
+                7996,
+                3379,
+                3569,
+                6305,
+                7594,
+                6181,
+                9444,
+                9132,
+                72
+            ],
+            "possible": true,
+            "processing_time": 10.632604
+        },
+        {
+            "id": 27,
+            "nodes": [
+                7311,
+                5920
+            ],
+            "processing_time": 0.116199
+        },
+        {
+            "done": true,
+            "id": 28,
+            "processing_time": 0.003036,
+            "type": "modify_edge"
+        },
+        {
+            "done": true,
+            "id": 29,
+            "processing_time": 0.001803,
+            "type": "modify_edge"
+        },
+        {
+            "id": 30,
+            "nodes": [
+                9221
+            ],
+            "processing_time": 14.843208
+        },
+        {
+            "id": 31,
+            "minimum_time": 1152.1198751701916,
+            "path": [
+                1989,
+                8473,
+                5402,
+                8083,
+                2368,
+                5932,
+                5248
+            ],
+            "possible": true,
+            "processing_time": 2.700673
+        },
+        {
+            "done": true,
+            "id": 32,
+            "processing_time": 0.003186,
+            "type": "modify_edge"
+        },
+        {
+            "id": 33,
+            "minimum_time": 1250.4149572284232,
+            "path": [
+                7178,
+                6164,
+                1210,
+                8596,
+                1389,
+                6496,
+                6272,
+                638,
+                2781,
+                6778
+            ],
+            "possible": true,
+            "processing_time": 1.91784
+        },
+        {
+            "id": 34,
+            "minimum_time": 1155.581595433285,
+            "path": [
+                9115,
+                2226,
+                6987,
+                9528,
+                8035,
+                7986,
+                1524,
+                2016,
+                8519
+            ],
+            "possible": true,
+            "processing_time": 3.246841
+        },
+        {
+            "id": 35,
+            "nodes": [
+                3529,
+                9444
+            ],
+            "processing_time": 0.113794
+        },
+        {
+            "id": 36,
+            "nodes": [
+                8261,
+                2959
+            ],
+            "processing_time": 0.108925
+        },
+        {
+            "id": 37,
+            "nodes": [
+                492,
+                6342,
+                6747,
+                4019
+            ],
+            "processing_time": 0.096953
+        },
+        {
+            "id": 38,
+            "nodes": [
+                2584,
+                1419
+            ],
+            "processing_time": 0.094588
+        },
+        {
+            "done": true,
+            "id": 39,
+            "processing_time": 0.002855,
+            "type": "modify_edge"
+        },
+        {
+            "id": 40,
+            "minimum_distance": 27114.350000000002,
+            "path": [
+                4067,
+                5087,
+                9902,
+                4274,
+                598,
+                4367,
+                5855,
+                8263,
+                3368
+            ],
+            "possible": true,
+            "processing_time": 14.261794
+        },
+        {
+            "id": 41,
+            "minimum_distance": 24402.600000000002,
+            "path": [
+                7921,
+                8790,
+                4476,
+                5806,
+                3156,
+                9011,
+                9670,
+                7345
+            ],
+            "possible": true,
+            "processing_time": 6.488593
+        },
+        {
+            "id": 42,
+            "minimum_time": 1206.4753754457977,
+            "path": [
+                4308,
+                8319,
+                5724,
+                3565,
+                3172,
+                1571,
+                1482,
+                3601,
+                4322
+            ],
+            "possible": true,
+            "processing_time": 9.463703
+        },
+        {
+            "done": true,
+            "id": 43,
+            "processing_time": 0.003587,
+            "type": "modify_edge"
+        },
+        {
+            "id": 44,
+            "minimum_distance": 24184.559999999998,
+            "path": [
+                2201,
+                8318,
+                7811,
+                39,
+                1704,
+                1587,
+                7473
+            ],
+            "possible": true,
+            "processing_time": 5.882612
+        },
+        {
+            "id": 45,
+            "minimum_time": 1260.9402806730047,
+            "path": [
+                2611,
+                7188,
+                499,
+                6270,
+                5451,
+                9937,
+                47,
+                2818
+            ],
+            "possible": true,
+            "processing_time": 3.26179
+        },
+        {
+            "id": 46,
+            "minimum_time": 1161.003609930513,
+            "path": [
+                4160,
+                6710,
+                4867,
+                1000,
+                9487,
+                7132,
+                3287,
+                9635
+            ],
+            "possible": true,
+            "processing_time": 7.272588
+        },
+        {
+            "id": 47,
+            "minimum_time": 1175.830562408108,
+            "path": [
+                9399,
+                8700,
+                23,
+                8365,
+                9832,
+                8786,
+                4794,
+                2272
+            ],
+            "possible": true,
+            "processing_time": 4.366108
+        },
+        {
+            "id": 48,
+            "nodes": [
+                8672,
+                4622,
+                305,
+                2041,
+                8634
+            ],
+            "processing_time": 0.118262
+        },
+        {
+            "id": 49,
+            "nodes": [
+                423,
+                2454,
+                9384
+            ],
+            "processing_time": 14.17967
+        },
+        {
+            "id": 50,
+            "minimum_distance": 16959.48,
+            "path": [
+                5814,
+                5952,
+                1934,
+                6440,
+                1858,
+                8769,
+                9641,
+                9445
+            ],
+            "possible": true,
+            "processing_time": 3.100957
+        }
+    ]
+}

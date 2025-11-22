@@ -34,8 +34,9 @@ double KShortestPathsHeuristic::heuristic(int node, int target) const {
 }
 
 PathData KShortestPathsHeuristic::aStarSearch(int source, int target,
-                         const std::unordered_map<int,double>& penalty_map,
+                         const std::vector<double>& edge_penalties,
                          const std::set<int>& forbidden_nodes) const {
+    
     const double INF = std::numeric_limits<double>::infinity();
     
     if (source < 0 || source >= graph.numnodes || target < 0 || target >= graph.numnodes)
@@ -67,10 +68,12 @@ PathData KShortestPathsHeuristic::aStarSearch(int source, int target,
         for (const Edge& edge : it->second) {
             if (forbidden_nodes.count(edge.final)) continue;
             
-            double weight = edge.length;
-            auto p_it = penalty_map.find(edge.id);
-            if (p_it != penalty_map.end()) weight *= p_it->second;
-
+            double penalty = 1.0;
+            if (edge.id >= 0 && static_cast<size_t>(edge.id) < edge_penalties.size()) {
+                penalty = edge_penalties[edge.id];
+            }
+            
+            double weight = edge.length * penalty;
             double tentative_g = g_score[u] + weight;
 
             if (tentative_g < g_score[edge.final]) {
@@ -90,7 +93,8 @@ PathData KShortestPathsHeuristic::aStarSearch(int source, int target,
     double true_length = 0.0;
 
     int curr = target;
-    while(curr != source) {
+    int safety = 0;
+    while(curr != source && safety < graph.numnodes) {
         reverse_nodes.push_back(curr);
         int eid = prev_edge[curr];
         reverse_edges.push_back(eid);
@@ -111,7 +115,10 @@ PathData KShortestPathsHeuristic::aStarSearch(int source, int target,
         }
         if (!found) return {{},{},INF};
         curr = parent;
+        safety++;
     }
+    if (curr != source) return {{},{},INF};
+
     reverse_nodes.push_back(source);
 
     return {
@@ -123,17 +130,24 @@ PathData KShortestPathsHeuristic::aStarSearch(int source, int target,
 
 std::vector<PathData> KShortestPathsHeuristic::iterative_penalty_method(int source, int target, int k) {
     std::vector<PathData> candidates;
-    std::unordered_map<int, double> penalty_map;
     PathHash hasher;
     std::unordered_set<size_t> seen_hashes;
 
-    const size_t TARGET_CANDIDATES = (size_t)k; 
+    const size_t TARGET_CANDIDATES = std::max((size_t)20, (size_t)k * 3);
     const int MAX_ATTEMPTS = std::max(200, k * 20);
+
+    int max_eid = 0;
+    for(const auto& pair : graph.adjList) {
+        for(const auto& e : pair.second) {
+            if(e.id > max_eid) max_eid = e.id;
+        }
+    }
+    std::vector<double> edge_penalties(max_eid + 1, 1.0);
 
     const double BASE_PENALTY = 1.2;
     const double DUPLICATE_SCALE = 100.0;
 
-    PathData sp = aStarSearch(source, target, penalty_map, {});
+    PathData sp = aStarSearch(source, target, edge_penalties, {});
     if (sp.length == std::numeric_limits<double>::infinity()) return {};
     
     candidates.push_back(sp);
@@ -141,10 +155,10 @@ std::vector<PathData> KShortestPathsHeuristic::iterative_penalty_method(int sour
 
     int attempts = 0;
 
-    while (candidates.size() < TARGET_CANDIDATES + 5 && attempts < MAX_ATTEMPTS) {
+    while (candidates.size() < TARGET_CANDIDATES && attempts < MAX_ATTEMPTS) {
         attempts++;
         
-        PathData next_path = aStarSearch(source, target, penalty_map, {});
+        PathData next_path = aStarSearch(source, target, edge_penalties, {});
         
         if (next_path.length == std::numeric_limits<double>::infinity()) break;
 
@@ -155,13 +169,15 @@ std::vector<PathData> KShortestPathsHeuristic::iterative_penalty_method(int sour
             seen_hashes.insert(h);
 
             for (int eid : next_path.edge_id) {
-                double current = penalty_map.count(eid) ? penalty_map[eid] : 1.0;
-                penalty_map[eid] = current * BASE_PENALTY;
+                if (eid >= 0 && static_cast<size_t>(eid) < edge_penalties.size()) {
+                    edge_penalties[eid] *= BASE_PENALTY;
+                }
             }
         } else {
             for (int eid : next_path.edge_id) {
-                 double current = penalty_map.count(eid) ? penalty_map[eid] : 1.0;
-                 penalty_map[eid] = current * DUPLICATE_SCALE;
+                 if (eid >= 0 && static_cast<size_t>(eid) < edge_penalties.size()) {
+                    edge_penalties[eid] *= DUPLICATE_SCALE;
+                 }
             }
         }
     }
@@ -194,19 +210,8 @@ std::vector<PathData> KShortestPathsHeuristic::select_paths_with_heuristic(
     const std::vector<PathData>& candidate_paths,
     int k, double overlap_threshold, double shortest_length) const {
 
-    if (candidate_paths.empty()) return {};
-    if (candidate_paths.size() <= (size_t)k) return candidate_paths;
-
     size_t n = candidate_paths.size();
-    std::vector<std::vector<double>> overlap_matrix(n, std::vector<double>(n, 0.0));
-
-    for(size_t i = 0; i < n; ++i) {
-        for(size_t j = i + 1; j < n; ++j) {
-            double ov = calculate_edge_overlap(candidate_paths[i].edge_id, candidate_paths[j].edge_id);
-            overlap_matrix[i][j] = ov;
-            overlap_matrix[j][i] = ov;
-        }
-    }
+    if (n <= (size_t)k) return candidate_paths;
 
     std::vector<PathData> selected;
     std::vector<int> selected_indices;
@@ -216,37 +221,53 @@ std::vector<PathData> KShortestPathsHeuristic::select_paths_with_heuristic(
     selected_indices.push_back(0);
     is_selected[0] = true;
 
+    std::vector<std::vector<double>> overlap_matrix(n, std::vector<double>(n));
+    for(size_t i=0; i<n; ++i) {
+        for(size_t j=i+1; j<n; ++j) {
+            double ov = calculate_edge_overlap(candidate_paths[i].edge_id, candidate_paths[j].edge_id);
+            overlap_matrix[i][j] = ov;
+            overlap_matrix[j][i] = ov;
+        }
+    }
+
     while(selected.size() < (size_t)k) {
-        double min_system_penalty = std::numeric_limits<double>::max();
-        int best_idx = -1;
+        double min_total_system_penalty = std::numeric_limits<double>::max();
+        int best_candidate_idx = -1;
 
         for (size_t i = 1; i < n; ++i) {
             if (is_selected[i]) continue;
 
-            double overlap_count = 0;
-            
-            for (int existing_idx : selected_indices) {
-                if (overlap_matrix[i][existing_idx] > overlap_threshold) {
-                     overlap_count += 1.0;
+            std::vector<int> hypothesis_indices = selected_indices;
+            hypothesis_indices.push_back(i);
+
+            double current_hypothesis_penalty = 0.0;
+
+            for (int p_idx : hypothesis_indices) {
+                double overlap_count = 0;
+                for (int other_idx : hypothesis_indices) {
+                    if (p_idx == other_idx) continue;
+                    if (overlap_matrix[p_idx][other_idx] > overlap_threshold) {
+                        overlap_count += 1.0;
+                    }
                 }
+
+                double len = candidate_paths[p_idx].length;
+                double pct_diff = (len - shortest_length) / shortest_length;
+                double dist_penalty = pct_diff + 0.1; 
+
+                current_hypothesis_penalty += (overlap_count * dist_penalty);
             }
 
-            double len = candidate_paths[i].length;
-            double pct_diff = (len - shortest_length) / shortest_length * 100.0;
-            double dist_penalty = (pct_diff / 100.0) + 0.1; 
-            
-            double current_candidate_penalty = (overlap_count + 1.0) * dist_penalty;
-
-            if (current_candidate_penalty < min_system_penalty) {
-                min_system_penalty = current_candidate_penalty;
-                best_idx = i;
+            if (current_hypothesis_penalty < min_total_system_penalty) {
+                min_total_system_penalty = current_hypothesis_penalty;
+                best_candidate_idx = i;
             }
         }
 
-        if (best_idx != -1) {
-            selected.push_back(candidate_paths[best_idx]);
-            selected_indices.push_back(best_idx);
-            is_selected[best_idx] = true;
+        if (best_candidate_idx != -1) {
+            selected.push_back(candidate_paths[best_candidate_idx]);
+            selected_indices.push_back(best_candidate_idx);
+            is_selected[best_candidate_idx] = true;
         } else {
             break;
         }
