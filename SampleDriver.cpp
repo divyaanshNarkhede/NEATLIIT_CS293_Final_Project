@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <exception>
+#include <filesystem>
 
 #include "json.hpp"
 #include "Graph.hpp"
@@ -21,7 +22,7 @@ std::string get_query_phase_category(const std::string& type) {
 int main(int argc, char* argv[]) {
     std::string graphPath;
     std::string queryPath;
-    std::string outputPath = "outputs/output_p3.json";
+    std::string outputPath = "outputs/output.json";
 
     if (argc < 3) {
         std::cerr << "Usage: " << argv[0]
@@ -31,7 +32,25 @@ int main(int argc, char* argv[]) {
 
     graphPath = argv[1];
     queryPath = argv[2];
-    if (argc >= 4) outputPath = argv[3];
+
+    // If output path provided, use it. Otherwise default to outputs/output_p3.json
+    if (argc >= 4) {
+        outputPath = argv[3];
+    } else {
+        std::filesystem::create_directories("outputs");
+    }
+
+    // ALWAYS ensure directory for outputPath exists
+    try {
+        std::filesystem::path outPath(outputPath);
+        std::filesystem::path folder = outPath.parent_path();
+        if (!folder.empty()) {
+            std::filesystem::create_directories(folder);
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "Error creating output directory: " << e.what() << std::endl;
+        return 1;
+    }
 
     std::ifstream graphFile(graphPath);
     if (!graphFile.is_open()) {
@@ -226,6 +245,7 @@ int main(int argc, char* argv[]) {
         delete graphPtr;
         return 1;
     }
+
     output_file << output.dump(4) << std::endl;
     output_file.close();
 
