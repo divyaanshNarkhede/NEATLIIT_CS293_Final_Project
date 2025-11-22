@@ -109,10 +109,10 @@ json KShortestpaths::computeinternal(int source,int target,int k,int id,std::str
             std::vector<int> root_path_nodes;
             std::vector<int> root_path_edge_ids;
 
-            for(int t=0;t<=j;t++){
+            for(size_t t=0;t<=j;t++){
                 root_path_nodes.push_back(last.nodes[t]);
             }
-            for(int t=0;t<j;t++){
+            for(size_t t=0;t<j;t++){
                 forbidden_nodes.insert(last.nodes[t]);
                 
                 int inital=last.nodes[t];
@@ -129,7 +129,7 @@ json KShortestpaths::computeinternal(int source,int target,int k,int id,std::str
             for(const Path& p:P){
                 if(p.nodes.size()> j + 1){
                     bool shareroot=true;
-                    for(int r=0;r<=j;r++){
+                    for(size_t r=0;r<=j;r++){
                         if(p.nodes[r]!=last.nodes[r]){
                             shareroot=false;
                             break;

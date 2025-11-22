@@ -4,8 +4,8 @@ import math
 import os
 
 # ================= CONFIGURATION =================
-NUM_NODES = 1000           # Number of nodes
-NUM_ORDERS = 100           # Number of delivery orders  
+NUM_NODES = 5000           # Number of nodes
+NUM_ORDERS = 500           # Number of delivery orders  
 NUM_DRIVERS = 10           # Number of delivery drivers
 DEPOT_NODE = 0             # Central depot node ID
 

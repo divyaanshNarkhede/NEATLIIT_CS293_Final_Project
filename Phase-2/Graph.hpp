@@ -19,10 +19,6 @@
 
 using json = nlohmann::json;
 
-// ==========================================
-// STRUCTS
-// ==========================================
-
 struct Node {
     int id;
     double latitude;
@@ -51,32 +47,24 @@ struct PathData {
         return nodes == other.nodes;
     }
     
-    // For Min-Priority Queue (Smallest length at top)
     bool operator>(const PathData& other) const {
         return length > other.length;
     }
 };
 
-// ADDED: PathHash struct definition so it is visible to .cpp files
 struct PathHash {
     size_t operator()(const std::vector<int>& v) const {
         size_t seed = 0;
         for (int i : v) {
-            // Standard hash combination similar to boost::hash_combine
             seed ^= std::hash<int>{}(i) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
         }
         return seed;
     }
 };
 
-// Forward Declarations
 class KShortestpaths;
 class KShortestPathsHeuristic;
 class ApproxShortestPath;
-
-// ==========================================
-// GRAPH CLASS
-// ==========================================
 
 class Graph {
     friend class KShortestpaths;
@@ -87,13 +75,11 @@ private:
     int numnodes;
     std::vector<Node> nodes; 
     
-    // Lookup Maps
     std::unordered_map<int, std::vector<std::pair<int, size_t>>> Edgelook;
     std::unordered_map<int, std::vector<std::pair<int, size_t>>> revEdgelook;
     std::unordered_map<int, std::vector<Edge>> adjList;
     std::unordered_map<int, std::vector<Edge>> revAdjList;
 
-    // Phase 2 Part 3 Data
     std::vector<int> landmarks;
     std::vector<std::vector<double>> dist_from_landmark;
     std::vector<std::vector<double>> dist_to_landmark;
@@ -112,15 +98,11 @@ private:
 public:
     Graph(const json& graphdata);
     
-    // Public API
     json k_shortest_paths_heuristic(const json& query);
     json approx_shortest_path(const json& query);
     void precompute_landmarks();
 };
 
-// ==========================================
-// PHASE 2 PART 1: K Shortest Paths (Exact)
-// ==========================================
 class KShortestpaths {
 private:
     const Graph& graph;
@@ -153,10 +135,6 @@ public:
     json computepaths(const json& event);
 };
 
-
-// ==========================================
-// PHASE 2 PART 2: K Shortest Paths (Heuristic)
-// ==========================================
 class KShortestPathsHeuristic {
 private:
     const Graph& graph;
@@ -179,10 +157,6 @@ public:
     json k_shortest_paths_heuristic(const json& query);
 };
 
-
-// ==========================================
-// PHASE 2 PART 3: Approx Shortest Path
-// ==========================================
 class ApproxShortestPath {
     private:
         Graph& graph;
@@ -230,7 +204,6 @@ inline std::vector<double> Graph::run_dijkstra_internal(int start_node, bool rev
 }
 
 inline void Graph::precompute_landmarks() {
-    // FIXED: Use size_t to avoid signed/unsigned comparison warnings
     size_t k_target = (numnodes > 5000) ? 6 : 3; 
     
     std::vector<std::pair<int, int>> node_degrees;
@@ -275,8 +248,8 @@ inline void Graph::precompute_landmarks() {
     size_t idx = 0;
     while (landmarks.size() < k_target && idx < node_degrees.size()) {
         int cand = node_degrees[idx].second;
-        bool exists = false;
-        for(int l : landmarks) if(l == cand) exists = true;
+            bool exists = false;
+            for(int l : landmarks) if(l == cand) exists = true;
         if(!exists) landmarks.push_back(cand);
         idx++;
     }
@@ -359,4 +332,4 @@ inline std::optional<Edge> Graph::get_edge(int u, int v) const {
     return std::nullopt;
 }
 
-#endif // GRAPH_HPP
+#endif
