@@ -42,14 +42,8 @@ struct PathData {
     std::vector<int> nodes;
     std::vector<int> edge_id;
     double length{std::numeric_limits<double>::infinity()};
-    
-    bool operator==(const PathData& other) const {
-        return nodes == other.nodes;
-    }
-    
-    bool operator>(const PathData& other) const {
-        return length > other.length;
-    }
+    bool operator==(const PathData& other) const { return nodes == other.nodes; }
+    bool operator>(const PathData& other) const { return length > other.length; }
 };
 
 struct PathHash {
@@ -74,30 +68,22 @@ class Graph {
 private:
     int numnodes;
     std::vector<Node> nodes; 
-    
     std::unordered_map<int, std::vector<std::pair<int, size_t>>> Edgelook;
     std::unordered_map<int, std::vector<std::pair<int, size_t>>> revEdgelook;
     std::unordered_map<int, std::vector<Edge>> adjList;
     std::unordered_map<int, std::vector<Edge>> revAdjList;
-
     std::vector<int> landmarks;
     std::vector<std::vector<double>> dist_from_landmark;
     std::vector<std::vector<double>> dist_to_landmark;
 
     void init_nodes(const json& graphdata);
     void init_edges(const json& graphdata);
-
     std::optional<Edge> get_edge(int u, int v) const;
-    
-    std::optional<Edge> getEdgeBetween(int u, int v) const {
-        return get_edge(u, v);
-    }
-
+    std::optional<Edge> getEdgeBetween(int u, int v) const { return get_edge(u, v); }
     std::vector<double> run_dijkstra_internal(int start_node, bool reverse) const;
 
 public:
     Graph(const json& graphdata);
-    
     json k_shortest_paths_heuristic(const json& query);
     json approx_shortest_path(const json& query);
     void precompute_landmarks();
@@ -115,18 +101,13 @@ private:
         Path() : cost(0.0) {}
         Path(double d, const std::vector<int>& n, const std::vector<int>& e) 
             : cost(d), nodes(n), edgeid(e) {}
-        
         bool operator>(const Path& b) const { return cost > b.cost; }
         bool operator<(const Path& b) const { return nodes < b.nodes; }
     };
     
-    Path runDjikstra(
-        int source,
-        int final,
-        const std::string mode,
-        const std::set<int>& forbiddennodes,
-        const std::set<int>& forbiddenedge
-    );
+    Path runDjikstra(int source,int final,const std::string mode,
+                     const std::set<int>& forbiddennodes,
+                     const std::set<int>& forbiddenedge);
     bool findEdgeid(int id,int u,const Edge*& e);
     json computeinternal(int source,int target,int k,int id,std::string mode);
 
@@ -138,15 +119,13 @@ public:
 class KShortestPathsHeuristic {
 private:
     const Graph& graph;
+    double heuristic(int node, int target) const;
+    PathData aStarSearch(int source, int target, 
+                         const std::vector<double>& penalty_map, 
+                         const std::set<int>& forbidden_nodes) const;
 
-    PathData dijkstra(int source, int target, 
-                     const std::unordered_map<int, double>& penalty_map, 
-                     const std::set<int>& forbidden_nodes) const;
-    
     std::vector<PathData> iterative_penalty_method(int source, int target, int k);
-    
     double calculate_edge_overlap(const std::vector<int>& edges1, const std::vector<int>& edges2) const;
-    
     std::vector<PathData> select_paths_with_heuristic(
         const std::vector<PathData>& candidate_paths,
         int k, double overlap_threshold,
@@ -158,17 +137,16 @@ public:
 };
 
 class ApproxShortestPath {
-    private:
-        Graph& graph;
-        
-        std::vector<int> visited;       
-        int visited_token;              
-        std::vector<double> g_score;    
-        std::vector<int> touched_nodes; 
+private:
+    Graph& graph;
+    std::vector<int> visited;       
+    int visited_token;              
+    std::vector<double> g_score;    
+    std::vector<int> touched_nodes; 
 
-    public:
-        ApproxShortestPath(Graph& G);
-        json compute(const json& query);
+public:
+    ApproxShortestPath(Graph& G);
+    json compute(const json& query);
 };
 
 inline std::vector<double> Graph::run_dijkstra_internal(int start_node, bool reverse) const {
@@ -205,7 +183,6 @@ inline std::vector<double> Graph::run_dijkstra_internal(int start_node, bool rev
 
 inline void Graph::precompute_landmarks() {
     size_t k_target = (numnodes > 5000) ? 6 : 3; 
-    
     std::vector<std::pair<int, int>> node_degrees;
     node_degrees.reserve(numnodes);
     for(int i = 0; i < numnodes; ++i) {
@@ -215,7 +192,7 @@ inline void Graph::precompute_landmarks() {
         node_degrees.push_back({deg, i});
     }
     
-    std::sort(node_degrees.begin(), node_degrees.end(), [](const auto& a, const auto& b) {
+    std::sort(node_degrees.begin(), node_degrees.end(), [](auto& a, auto& b) {
         return a.first > b.first;
     });
 
@@ -223,17 +200,15 @@ inline void Graph::precompute_landmarks() {
     dist_from_landmark.clear();
     dist_to_landmark.clear();
 
-    for (const auto& p : node_degrees) {
+    for (auto& p : node_degrees) {
         if (landmarks.size() >= k_target) break;
         int candidate = p.second;
-        
         bool too_close = false;
         for (int existing : landmarks) {
             double lat1 = nodes[candidate].latitude;
             double lon1 = nodes[candidate].longitude;
             double lat2 = nodes[existing].latitude;
             double lon2 = nodes[existing].longitude;
-            
             double dist = std::sqrt(std::pow(lat1 - lat2, 2) + std::pow(lon1 - lon2, 2));
             if (dist < 0.02) { 
                 too_close = true; 
@@ -248,8 +223,8 @@ inline void Graph::precompute_landmarks() {
     size_t idx = 0;
     while (landmarks.size() < k_target && idx < node_degrees.size()) {
         int cand = node_degrees[idx].second;
-            bool exists = false;
-            for(int l : landmarks) if(l == cand) exists = true;
+        bool exists = false;
+        for(int l : landmarks) if(l == cand) exists = true;
         if(!exists) landmarks.push_back(cand);
         idx++;
     }
